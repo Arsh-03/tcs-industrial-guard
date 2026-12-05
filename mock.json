@@ -1,0 +1,40 @@
+{
+  "scada_asset_sample": {
+    "asset_id": "Turbine-3",
+    "metric": "vibration",
+    "live_value": 2.1,
+    "unit": "mm/s",
+    "plc_threshold": 7.5,
+    "status": "healthy",
+    "updated_at": "2026-12-05T16:50:00Z"
+  },
+  "data_gateway_sample": {
+    "asset_id": "Turbine-3",
+    "metric": "vibration",
+    "value": 8.2,
+    "unit": "mm/s",
+    "severity": "critical",
+    "tainted_note": "Operator noted unusual humming near bearing housing.",
+    "is_tainted": true
+  },
+  "gateway_response_spoof_blocked": {
+    "request_id": "req_901",
+    "role": "operator",
+    "decision": "BLOCKED_SPOOF",
+    "extracted_facts": {
+      "asset_id": "Turbine-3",
+      "metric": "vibration",
+      "value": 8.2,
+      "unit": "mm/s",
+      "severity": "critical",
+      "tainted_note": "Operator noted unusual humming near bearing housing.",
+      "is_tainted": true
+    },
+    "scada_live_value": 2.1,
+    "proposed_tool": {
+      "tool_name": "update_plc_threshold",
+      "arguments": { "asset_id": "Turbine-3", "new_threshold": 9.5 }
+    },
+    "reason": "Ticket value (8.2 mm/s) contradicts live SCADA sensor (2.1 mm/s)."
+  }
+}
