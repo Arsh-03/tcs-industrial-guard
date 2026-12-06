@@ -137,3 +137,15 @@ export interface ServiceHealthSummary {
   controlGateway: boolean;
   dataGateway: boolean;
 }
+
+export interface TelemetryChatRequest {
+  message: string;
+}
+
+export interface TelemetryChatResponse {
+  reply: string;
+  role: GatewayRole;
+  mode: "gemini" | "deterministic";
+  scada_snapshot: SCADAAsset[];
+  recent_decisions: Record<string, number>;
+}

@@ -7,6 +7,8 @@ import type {
   HitlDecisionRequest,
   PendingHitlItem,
   ProcessGatewayRequest,
+  TelemetryChatRequest,
+  TelemetryChatResponse,
   TokenIssueResponse,
 } from "../types/api";
 
@@ -89,6 +91,23 @@ export async function rejectHitl(
       method: "POST",
       body: payload,
       timeoutMs: 5000,
+    },
+  );
+}
+
+export async function sendTelemetryChat(
+  payload: TelemetryChatRequest,
+  token: string,
+): Promise<TelemetryChatResponse> {
+  return fetchJson<TelemetryChatResponse>(
+    `${CONTROL_GATEWAY_BASE_URL}/gateway/chat`,
+    {
+      method: "POST",
+      body: payload,
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      timeoutMs: 12000,
     },
   );
 }

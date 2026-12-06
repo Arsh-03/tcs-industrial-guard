@@ -29,6 +29,10 @@ echo "Starting Member 1: SCADA Telemetry Microservice (port 8001)..."
 "$UVICORN" scada_service.main:app --host 0.0.0.0 --port 8001 &
 PIDS+=($!)
 
+echo "Starting Member 2: Data Gateway / Room 1 (port 8002)..."
+"$UVICORN" data_gateway.main:app --host 0.0.0.0 --port 8002 &
+PIDS+=($!)
+
 echo "Starting Member 3: Control Gateway & Policy Engine (port 8000)..."
 "$UVICORN" control_gateway.main:app --host 0.0.0.0 --port 8000 &
 PIDS+=($!)
@@ -42,6 +46,7 @@ echo "All services launched:"
 echo "  Dashboard (M4):       http://localhost:5173"
 echo "  Control Gateway (M3): http://localhost:8000/docs"
 echo "  SCADA Service (M1):   http://localhost:8001/docs"
+echo "  Data Gateway (M2):    http://localhost:8002/docs"
 echo "Press Ctrl+C to stop all services."
 
 wait

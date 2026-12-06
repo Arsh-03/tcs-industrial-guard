@@ -16,6 +16,9 @@ try {
     Write-Host "Starting Member 1: SCADA Telemetry Microservice (port 8001)..."
     $Procs += Start-Process -FilePath $Uvicorn -ArgumentList "scada_service.main:app --host 0.0.0.0 --port 8001" -WorkingDirectory $RootDir -PassThru -NoNewWindow
 
+    Write-Host "Starting Member 2: Data Gateway / Room 1 (port 8002)..."
+    $Procs += Start-Process -FilePath $Uvicorn -ArgumentList "data_gateway.main:app --host 0.0.0.0 --port 8002" -WorkingDirectory $RootDir -PassThru -NoNewWindow
+
     Write-Host "Starting Member 3: Control Gateway & Policy Engine (port 8000)..."
     $Procs += Start-Process -FilePath $Uvicorn -ArgumentList "control_gateway.main:app --host 0.0.0.0 --port 8000" -WorkingDirectory $RootDir -PassThru -NoNewWindow
 
@@ -27,6 +30,7 @@ try {
     Write-Host "  Dashboard (M4):       http://localhost:5173"
     Write-Host "  Control Gateway (M3): http://localhost:8000/docs"
     Write-Host "  SCADA Service (M1):   http://localhost:8001/docs"
+    Write-Host "  Data Gateway (M2):    http://localhost:8002/docs"
     Write-Host "Press Ctrl+C to stop all services."
 
     while ($true) {

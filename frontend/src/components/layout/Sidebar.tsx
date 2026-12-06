@@ -1,11 +1,12 @@
 import {
   Activity,
   FileText,
+  MessageSquare,
   ShieldAlert,
   Terminal,
 } from "lucide-react";
 
-export type NavView = "overview" | "ticket-lab" | "hitl" | "audit";
+export type NavView = "overview" | "ticket-lab" | "telemetry-chat" | "hitl" | "audit";
 
 interface SidebarProps {
   activeView: NavView;
@@ -30,6 +31,12 @@ const NAV_ITEMS: Array<{
     label: "Ticket & Gateway Lab",
     shortLabel: "Ticket Lab",
     icon: Terminal,
+  },
+  {
+    id: "telemetry-chat",
+    label: "Telemetry Chat",
+    shortLabel: "Chat",
+    icon: MessageSquare,
   },
   {
     id: "hitl",

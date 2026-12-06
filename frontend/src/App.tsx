@@ -25,6 +25,7 @@ import type {
 import { HitlApprovalsView } from "./views/HitlApprovalsView";
 import { OverviewTelemetryView } from "./views/OverviewTelemetryView";
 import { SecurityAuditLogView } from "./views/SecurityAuditLogView";
+import { TelemetryChatView } from "./views/TelemetryChatView";
 import { TicketGatewayLabView } from "./views/TicketGatewayLabView";
 
 export function App() {
@@ -323,6 +324,13 @@ export function App() {
               activeRole={activeRole}
               ensureToken={ensureToken}
               onEvaluationComplete={refreshControlState}
+            />
+          ) : null}
+
+          {activeView === "telemetry-chat" ? (
+            <TelemetryChatView
+              activeRole={activeRole}
+              ensureToken={ensureToken}
             />
           ) : null}
 
