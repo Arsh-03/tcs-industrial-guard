@@ -274,13 +274,28 @@ export default function GatewayConsole({ role, assets, selectedAssetId, onProces
               >
                 {showQuarantine ? "Hide" : "Show"} External Ticket Attachment [Quarantined]
               </button>
-              <label className="mono" style={{ fontSize: 11, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+              <label
+                className="mono"
+                style={{
+                  fontSize: 11,
+                  color: "var(--text-primary)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "2px 8px",
+                  borderRadius: 3,
+                  background: "var(--bg-inset)",
+                  border: "1px solid var(--border-hairline)",
+                  cursor: "pointer",
+                }}
+              >
                 <input
                   type="checkbox"
                   checked={isTainted}
                   onChange={(e) => setIsTainted(e.target.checked)}
+                  style={{ margin: 0 }}
                 />
-                is_tainted: {String(Boolean(isTainted || taintedNote.trim()))}
+                <span>is_tainted: {String(Boolean(isTainted || taintedNote.trim()))}</span>
               </label>
             </div>
 

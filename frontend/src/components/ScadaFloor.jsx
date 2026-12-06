@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { scadaApi } from "../api";
 import { getTagId } from "../plantMeta";
 
@@ -59,6 +59,12 @@ export default function ScadaFloor({
   const [busyAsset, setBusyAsset] = useState(null);
   const [actionError, setActionError] = useState("");
   const canMutate = role !== "viewer";
+
+  useEffect(() => {
+    if (!error && assets.length > 0 && actionError) {
+      setActionError("");
+    }
+  }, [error, assets, actionError]);
 
   async function handleFault(assetId) {
     setBusyAsset(assetId);
