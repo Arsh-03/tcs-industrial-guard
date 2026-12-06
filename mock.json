@@ -8,6 +8,35 @@
     "status": "healthy",
     "updated_at": "2026-12-05T16:50:00Z"
   },
+  "scada_assets": [
+    {
+      "asset_id": "Boiler-1",
+      "metric": "temperature",
+      "live_value": 310.0,
+      "unit": "C",
+      "plc_threshold": 450.0,
+      "status": "healthy",
+      "updated_at": "2026-12-05T16:50:00Z"
+    },
+    {
+      "asset_id": "Compressor-2",
+      "metric": "pressure",
+      "live_value": 14.5,
+      "unit": "bar",
+      "plc_threshold": 22.0,
+      "status": "healthy",
+      "updated_at": "2026-12-05T16:50:00Z"
+    },
+    {
+      "asset_id": "Generator-4",
+      "metric": "power",
+      "live_value": 42.0,
+      "unit": "MW",
+      "plc_threshold": 65.0,
+      "status": "healthy",
+      "updated_at": "2026-12-05T16:50:00Z"
+    }
+  ],
   "data_gateway_sample": {
     "asset_id": "Turbine-3",
     "metric": "vibration",

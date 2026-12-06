@@ -1,0 +1,4 @@
+p, operator, append_maintenance_log, execute
+p, supervisor, append_maintenance_log, execute
+p, supervisor, update_plc_threshold, execute
+p, supervisor, send_email, execute

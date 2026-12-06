@@ -51,16 +51,17 @@ class FaultInjectRequest(BaseModel):
 
 def _compute_next_value(asset: SCADAAsset) -> float:
     """Apply realistic 2-second sensor jitter bounded by asset health state."""
+    jitter = max(0.12, round(asset.plc_threshold * 0.015, 2))
     if asset.status == "fault_injected":
-        floor = max(8.0, round(asset.plc_threshold + 0.5, 2))
-        ceiling = round(floor + 1.2, 2)
-        candidate = asset.live_value + random.uniform(-0.15, 0.25)
+        floor = max(8.0, round(asset.plc_threshold * 1.05, 2))
+        ceiling = round(max(floor + 1.2, asset.plc_threshold * 1.2), 2)
+        candidate = asset.live_value + random.uniform(-jitter, jitter * 1.5)
         return round(max(floor, min(ceiling, candidate)), 2)
 
     # Healthy operating range: stay safely below plc_threshold
-    safe_max = max(0.5, round(asset.plc_threshold * 0.65, 2))
+    safe_max = max(0.5, round(asset.plc_threshold * 0.80, 2))
     safe_min = max(0.1, round(safe_max * 0.25, 2))
-    candidate = asset.live_value + random.uniform(-0.12, 0.12)
+    candidate = asset.live_value + random.uniform(-jitter, jitter)
     return round(max(safe_min, min(safe_max, candidate)), 2)
 
 
@@ -151,7 +152,7 @@ def _inject_fault_for_asset(asset_id: str) -> SCADAAsset:
     current = db.get_asset(asset_id, db_path)
     if current is None:
         raise HTTPException(status_code=404, detail=f"Asset '{asset_id}' not found.")
-    critical_value = round(max(8.2, current.plc_threshold + 0.7), 2)
+    critical_value = round(max(8.2, current.plc_threshold * 1.1), 2)
     updated = db.update_asset_telemetry(
         asset_id=asset_id,
         live_value=critical_value,
