@@ -1,0 +1,225 @@
+"""SQLite persistence and mock.json seeding for the SCADA Telemetry Microservice."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import List, Optional
+
+from contracts import SCADAAsset
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DB_PATH = Path(__file__).resolve().parent / "scada.db"
+DEFAULT_MOCK_PATH = REPO_ROOT / "mock.json"
+
+CREATE_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS assets (
+    asset_id TEXT PRIMARY KEY,
+    metric TEXT NOT NULL,
+    live_value REAL NOT NULL,
+    unit TEXT NOT NULL,
+    plc_threshold REAL NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('healthy', 'fault_injected')),
+    updated_at TEXT NOT NULL
+);
+"""
+
+
+def _connect(db_path: Path) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _row_to_asset(row: sqlite3.Row) -> SCADAAsset:
+    return SCADAAsset(
+        asset_id=row["asset_id"],
+        metric=row["metric"],
+        live_value=float(row["live_value"]),
+        unit=row["unit"],
+        plc_threshold=float(row["plc_threshold"]),
+        status=row["status"],
+        updated_at=datetime.fromisoformat(row["updated_at"]),
+    )
+
+
+def load_mock_assets(mock_path: Path = DEFAULT_MOCK_PATH) -> List[SCADAAsset]:
+    """Load baseline SCADA assets from mock.json."""
+    with mock_path.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    assets: List[SCADAAsset] = []
+    if "scada_asset_sample" in data:
+        assets.append(SCADAAsset.model_validate(data["scada_asset_sample"]))
+    if isinstance(data.get("scada_assets"), list):
+        for item in data["scada_assets"]:
+            assets.append(SCADAAsset.model_validate(item))
+    return assets
+
+
+def init_db(db_path: Path = DEFAULT_DB_PATH, mock_path: Path = DEFAULT_MOCK_PATH) -> None:
+    """Create the assets table and idempotently seed baseline rows from mock.json."""
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    seed_assets = load_mock_assets(mock_path)
+    with _connect(db_path) as conn:
+        conn.execute(CREATE_TABLE_SQL)
+        for asset in seed_assets:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO assets (
+                    asset_id, metric, live_value, unit, plc_threshold, status, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    asset.asset_id,
+                    asset.metric,
+                    asset.live_value,
+                    asset.unit,
+                    asset.plc_threshold,
+                    asset.status,
+                    asset.updated_at.isoformat(),
+                ),
+            )
+        conn.commit()
+
+
+def get_all_assets(db_path: Path = DEFAULT_DB_PATH) -> List[SCADAAsset]:
+    with _connect(db_path) as conn:
+        rows = conn.execute("SELECT * FROM assets ORDER BY asset_id").fetchall()
+    return [_row_to_asset(r) for r in rows]
+
+
+def get_asset(asset_id: str, db_path: Path = DEFAULT_DB_PATH) -> Optional[SCADAAsset]:
+    with _connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT * FROM assets WHERE asset_id = ?", (asset_id,)
+        ).fetchone()
+    return _row_to_asset(row) if row is not None else None
+
+
+def update_asset_telemetry(
+    asset_id: str,
+    live_value: float,
+    updated_at: Optional[datetime] = None,
+    status: Optional[str] = None,
+    db_path: Path = DEFAULT_DB_PATH,
+) -> Optional[SCADAAsset]:
+    ts = (updated_at or datetime.now(timezone.utc)).isoformat()
+    with _connect(db_path) as conn:
+        if status is not None:
+            cur = conn.execute(
+                """
+                UPDATE assets
+                SET live_value = ?, status = ?, updated_at = ?
+                WHERE asset_id = ?
+                """,
+                (round(live_value, 3), status, ts, asset_id),
+            )
+        else:
+            cur = conn.execute(
+                """
+                UPDATE assets
+                SET live_value = ?, updated_at = ?
+                WHERE asset_id = ?
+                """,
+                (round(live_value, 3), ts, asset_id),
+            )
+        conn.commit()
+        if cur.rowcount == 0:
+            return None
+    return get_asset(asset_id, db_path)
+
+
+def update_plc_threshold(
+    asset_id: str,
+    plc_threshold: float,
+    db_path: Path = DEFAULT_DB_PATH,
+) -> Optional[SCADAAsset]:
+    ts = datetime.now(timezone.utc).isoformat()
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            """
+            UPDATE assets
+            SET plc_threshold = ?, updated_at = ?
+            WHERE asset_id = ?
+            """,
+            (round(plc_threshold, 3), ts, asset_id),
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            return None
+    return get_asset(asset_id, db_path)
+
+
+def reset_asset(
+    asset_id: str,
+    db_path: Path = DEFAULT_DB_PATH,
+    mock_path: Path = DEFAULT_MOCK_PATH,
+) -> Optional[SCADAAsset]:
+    baseline = {a.asset_id: a for a in load_mock_assets(mock_path)}.get(asset_id)
+    if baseline is None:
+        return None
+    ts = datetime.now(timezone.utc).isoformat()
+    with _connect(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO assets (
+                asset_id, metric, live_value, unit, plc_threshold, status, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(asset_id) DO UPDATE SET
+                metric = excluded.metric,
+                live_value = excluded.live_value,
+                unit = excluded.unit,
+                plc_threshold = excluded.plc_threshold,
+                status = excluded.status,
+                updated_at = excluded.updated_at
+            """,
+            (
+                baseline.asset_id,
+                baseline.metric,
+                baseline.live_value,
+                baseline.unit,
+                baseline.plc_threshold,
+                baseline.status,
+                ts,
+            ),
+        )
+        conn.commit()
+    return get_asset(asset_id, db_path)
+
+
+def reset_all_assets(
+    db_path: Path = DEFAULT_DB_PATH,
+    mock_path: Path = DEFAULT_MOCK_PATH,
+) -> List[SCADAAsset]:
+    baselines = load_mock_assets(mock_path)
+    ts = datetime.now(timezone.utc).isoformat()
+    with _connect(db_path) as conn:
+        for baseline in baselines:
+            conn.execute(
+                """
+                INSERT INTO assets (
+                    asset_id, metric, live_value, unit, plc_threshold, status, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(asset_id) DO UPDATE SET
+                    metric = excluded.metric,
+                    live_value = excluded.live_value,
+                    unit = excluded.unit,
+                    plc_threshold = excluded.plc_threshold,
+                    status = excluded.status,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    baseline.asset_id,
+                    baseline.metric,
+                    baseline.live_value,
+                    baseline.unit,
+                    baseline.plc_threshold,
+                    baseline.status,
+                    ts,
+                ),
+            )
+        conn.commit()
+    return get_all_assets(db_path)
