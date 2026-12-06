@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# Runtime SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment & OS
+.env
+.env.local
+.DS_Store
+Thumbs.db
