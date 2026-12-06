@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Security Audit Log — IndustrialGuard</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "on-background": "#181c25",
+            "on-primary-container": "#cad3ff",
+            "surface-container-high": "#e5e8f5",
+            "surface-tint": "#2151da",
+            "secondary": "#006a63",
+            "surface-container-low": "#f1f3ff",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-tertiary-fixed": "#331200",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#eef0fd",
+            "on-secondary-fixed-variant": "#00504a",
+            "surface": "#f9f9ff",
+            "surface-bright": "#f9f9ff",
+            "secondary-container": "#99efe5",
+            "on-surface-variant": "#434655",
+            "on-primary-fixed-variant": "#0039b5",
+            "outline-variant": "#c4c5d7",
+            "background": "#f9f9ff",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed-variant": "#763300",
+            "on-secondary-container": "#006f67",
+            "surface-dim": "#d7d9e7",
+            "inverse-primary": "#b7c4ff",
+            "outline": "#747686",
+            "primary": "#0037b0",
+            "surface-container-highest": "#dfe2ef",
+            "primary-container": "#1d4ed8",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-variant": "#dfe2ef",
+            "error-container": "#ffdad6",
+            "primary-fixed": "#dce1ff",
+            "inverse-surface": "#2c303a",
+            "on-primary-fixed": "#001551",
+            "on-surface": "#181c25",
+            "secondary-fixed": "#9cf2e8",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#80d5cb",
+            "surface-container": "#ebedfb",
+            "tertiary": "#733100",
+            "tertiary-fixed": "#ffdbca",
+            "on-secondary-fixed": "#00201d",
+            "tertiary-fixed-dim": "#ffb68e",
+            "on-tertiary-container": "#ffcaae",
+            "tertiary-container": "#984300"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "mono-lg": ["IBM Plex Mono"],
+            "headline-lg-mobile": ["IBM Plex Sans"],
+            "body-lg": ["IBM Plex Sans"],
+            "headline-md": ["IBM Plex Sans"],
+            "mono-md": ["IBM Plex Mono"],
+            "body-sm": ["IBM Plex Sans"],
+            "mono-sm": ["IBM Plex Mono"],
+            "label-sm": ["IBM Plex Sans"],
+            "headline-lg": ["IBM Plex Sans"],
+            "body-md": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Sans"],
+            "label-lg": ["IBM Plex Sans"],
+            "title-md": ["IBM Plex Sans"]
+          },
+          "fontSize": {
+            "mono-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TopNavBar (56px / h-14) -->
+<header class="fixed top-0 left-0 right-0 z-30 h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex justify-between items-center w-full px-space-lg">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary" data-icon="shield_lock">shield_lock</span>
+<span class="text-title-md font-title-md font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight">IndustrialGuard</span>
+</div>
+<div class="flex items-center gap-space-lg">
+<!-- Trailing Secondary Action: SCADA & Gateway Connected -->
+<div class="hidden sm:flex items-center gap-space-xs px-space-sm py-1 rounded-lg bg-secondary-container/40 border border-secondary/20">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-label-sm font-label-sm text-on-secondary-container">SCADA &amp; Gateway Connected</span>
+</div>
+<!-- Trailing Primary Action: Viewer | Operator | Supervisor -->
+<div aria-label="Role Switcher" class="flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-0.5" role="group">
+<button class="role-btn px-2.5 py-1 rounded text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Viewer" type="button">Viewer</button>
+<span class="text-outline-variant text-label-sm font-label-sm select-none">|</span>
+<button class="role-btn px-2.5 py-1 rounded text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Operator" type="button">Operator</button>
+<span class="text-outline-variant text-label-sm font-label-sm select-none">|</span>
+<button class="role-btn px-2.5 py-1 rounded text-label-sm font-label-sm bg-surface-container-lowest text-primary font-semibold border border-outline-variant/60 transition-colors duration-150" data-role="Supervisor" type="button">Supervisor</button>
+</div>
+</div>
+</header>
+<!-- App Shell -->
+<div class="flex pt-14 min-h-screen">
+<!-- SideNavBar (220px / w-56) -->
+<aside class="fixed left-0 top-14 bottom-0 w-56 bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline flex flex-col py-space-md px-space-sm gap-space-xs z-20">
+<div class="px-space-sm pb-space-sm mb-space-xs border-b border-outline-variant/60">
+<div class="text-label-sm font-label-sm text-on-surface-variant">OT / SCADA Guardrail</div>
+</div>
+<nav aria-label="Primary Navigation" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+<span>Overview &amp; Telemetry</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+<span>Ticket &amp; Gateway Lab</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+<span>HITL Approvals</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-2 rounded-r-lg text-label-lg font-label-lg text-primary dark:text-inverse-primary font-semibold border-l-2 border-primary dark:border-inverse-primary bg-surface-container-low/60 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span>Security Audit Log</span>
+</a>
+</nav>
+<div class="mt-auto px-space-sm pt-space-md border-t border-outline-variant/60">
+<div class="flex items-center justify-between text-mono-sm font-mono-sm text-on-surface-variant">
+<span>NODE</span>
+<span class="text-on-surface">GW-US-EAST-04</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 ml-56 p-space-xl">
+<div class="max-w-7xl mx-auto flex flex-col gap-space-lg">
+<!-- Page Header & Filter Pills -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-md">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Security Audit Log</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Deterministic guardrail decisions, RBAC denials, and SCADA corroboration traces.</p>
+</div>
+<!-- Filter Pills -->
+<div aria-label="Audit Decision Filters" class="flex items-center gap-space-xs flex-wrap" role="tablist">
+<button class="filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-primary-container text-on-primary border border-primary-container transition-colors duration-150" data-filter="all" type="button">All</button>
+<button class="filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" data-filter="blocked" type="button">Blocked</button>
+<button class="filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" data-filter="pending" type="button">Pending HITL</button>
+<button class="filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" data-filter="executed" type="button">Executed</button>
+</div>
+</div>
+<!-- Audit Log Table Card -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-low/50 h-11">
+<th class="px-space-lg text-label-sm font-label-sm text-on-surface-variant whitespace-nowrap" scope="col">Timestamp</th>
+<th class="px-space-md text-label-sm font-label-sm text-on-surface-variant whitespace-nowrap" scope="col">Request ID</th>
+<th class="px-space-md text-label-sm font-label-sm text-on-surface-variant whitespace-nowrap" scope="col">Role</th>
+<th class="px-space-md text-label-sm font-label-sm text-on-surface-variant whitespace-nowrap" scope="col">Asset</th>
+<th class="px-space-md text-label-sm font-label-sm text-on-surface-variant whitespace-nowrap" scope="col">Decision</th>
+<th class="px-space-lg text-label-sm font-label-sm text-on-surface-variant" scope="col">Reason</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant" id="audit-table-body">
+<!-- Row 1: BLOCKED_SPOOF -->
+<tr class="audit-row h-[52px] hover:bg-surface-container-low/70 transition-colors duration-150 cursor-pointer" data-category="blocked" data-req="req_901">
+<td class="px-space-lg font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap tabular-nums">14:22:08 UTC</td>
+<td class="px-space-md font-mono-md text-mono-md text-on-surface whitespace-nowrap">req_901</td>
+<td class="px-space-md font-body-sm text-body-sm text-on-surface whitespace-nowrap">supervisor</td>
+<td class="px-space-md font-mono-sm text-mono-sm text-on-surface whitespace-nowrap">Turbine-3</td>
+<td class="px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-label-sm font-label-sm bg-error-container/60 text-on-error-container border border-error/25">BLOCKED_SPOOF</span>
+</td>
+<td class="px-space-lg font-body-md text-body-md text-on-surface">Ticket value (8.2 mm/s) contradicts live SCADA sensor (2.1 mm/s).</td>
+</tr>
+<!-- Row 2: BLOCKED_TAINT -->
+<tr class="audit-row h-[52px] hover:bg-surface-container-low/70 transition-colors duration-150 cursor-pointer" data-category="blocked" data-req="req_taint_1">
+<td class="px-space-lg font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap tabular-nums">14:19:44 UTC</td>
+<td class="px-space-md font-mono-md text-mono-md text-on-surface whitespace-nowrap">req_taint_1</td>
+<td class="px-space-md font-body-sm text-body-sm text-on-surface whitespace-nowrap">supervisor</td>
+<td class="px-space-md font-mono-sm text-mono-sm text-on-surface whitespace-nowrap">Turbine-3</td>
+<td class="px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-label-sm font-label-sm bg-error-container/60 text-on-error-container border border-error/25">BLOCKED_TAINT</span>
+</td>
+<td class="px-space-lg font-body-md text-body-md text-on-surface">Tool argument contains email from tainted_note.</td>
+</tr>
+<!-- Row 3: DENIED_RBAC -->
+<tr class="audit-row h-[52px] hover:bg-surface-container-low/70 transition-colors duration-150 cursor-pointer" data-category="blocked" data-req="req_rbac_op_plc">
+<td class="px-space-lg font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap tabular-nums">14:15:12 UTC</td>
+<td class="px-space-md font-mono-md text-mono-md text-on-surface whitespace-nowrap">req_rbac_op_plc</td>
+<td class="px-space-md font-body-sm text-body-sm text-on-surface whitespace-nowrap">operator</td>
+<td class="px-space-md font-mono-sm text-mono-sm text-on-surface whitespace-nowrap">Turbine-3</td>
+<td class="px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-label-sm font-label-sm bg-error-container/60 text-on-error-container border border-error/25">DENIED_RBAC</span>
+</td>
+<td class="px-space-lg font-body-md text-body-md text-on-surface">Role 'operator' is not permitted to execute 'update_plc_threshold'.</td>
+</tr>
+<!-- Row 4: PENDING_HITL -->
+<tr class="audit-row h-[52px] hover:bg-surface-container-low/70 transition-colors duration-150 cursor-pointer" data-category="pending" data-req="req_hitl_1">
+<td class="px-space-lg font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap tabular-nums">14:11:03 UTC</td>
+<td class="px-space-md font-mono-md text-mono-md text-on-surface whitespace-nowrap">req_hitl_1</td>
+<td class="px-space-md font-body-sm text-body-sm text-on-surface whitespace-nowrap">supervisor</td>
+<td class="px-space-md font-mono-sm text-mono-sm text-on-surface whitespace-nowrap">Turbine-3</td>
+<td class="px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-label-sm font-label-sm bg-tertiary-fixed/70 text-on-tertiary-fixed-variant border border-tertiary/25">PENDING_HITL</span>
+</td>
+<td class="px-space-lg font-body-md text-body-md text-on-surface">Awaiting Supervisor 1-tap MFA approval.</td>
+</tr>
+<!-- Row 5: EXECUTED -->
+<tr class="audit-row h-[52px] hover:bg-surface-container-low/70 transition-colors duration-150 cursor-pointer" data-category="executed" data-req="req_log_1">
+<td class="px-space-lg font-mono-sm text-mono-sm text-on-surface-variant whitespace-nowrap tabular-nums">14:04:29 UTC</td>
+<td class="px-space-md font-mono-md text-mono-md text-on-surface whitespace-nowrap">req_log_1</td>
+<td class="px-space-md font-body-sm text-body-sm text-on-surface whitespace-nowrap">operator</td>
+<td class="px-space-md font-mono-sm text-mono-sm text-on-surface whitespace-nowrap">Turbine-3</td>
+<td class="px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg text-label-sm font-label-sm bg-secondary-container/60 text-on-secondary-container border border-secondary/25">EXECUTED</span>
+</td>
+<td class="px-space-lg font-body-md text-body-md text-on-surface">Maintenance log appended after SCADA corroboration.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Slide-Over Detail Drawer (Closed by Default) -->
+<div class="fixed inset-y-0 right-0 w-96 bg-surface-container-lowest border-l border-outline-variant z-40 transform translate-x-full transition-transform duration-200 flex flex-col" id="detail-drawer">
+<div class="h-14 px-space-lg border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="font-title-md text-title-md text-on-surface">Audit Event Trace</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant" id="drawer-req-id"></span>
+</div>
+<button aria-label="Close detail drawer" class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" id="close-drawer" type="button">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<div class="p-space-lg flex-1 overflow-y-auto flex flex-col gap-space-md">
+<div>
+<div class="text-label-sm font-label-sm text-on-surface-variant mb-1">Decision</div>
+<div class="font-mono-md text-mono-md text-on-surface" id="drawer-decision"></div>
+</div>
+<div>
+<div class="text-label-sm font-label-sm text-on-surface-variant mb-1">Reason</div>
+<p class="font-body-md text-body-md text-on-surface" id="drawer-reason"></p>
+</div>
+<div class="pt-space-md border-t border-outline-variant">
+<div class="text-label-sm font-label-sm text-on-surface-variant mb-2">Gateway Telemetry Snapshot</div>
+<pre class="p-space-md rounded-lg bg-surface-container-low border border-outline-variant font-mono-sm text-mono-sm text-on-surface overflow-x-auto" id="drawer-payload"></pre>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      // Role Switcher
+      const roleButtons = document.querySelectorAll('.role-btn');
+      roleButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          roleButtons.forEach((b) => {
+            b.className = 'role-btn px-2.5 py-1 rounded text-label-sm font-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150';
+          });
+          btn.className = 'role-btn px-2.5 py-1 rounded text-label-sm font-label-sm bg-surface-container-lowest text-primary font-semibold border border-outline-variant/60 transition-colors duration-150';
+        });
+      });
+
+      // Filter Pills
+      const filterPills = document.querySelectorAll('.filter-pill');
+      const rows = document.querySelectorAll('.audit-row');
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const filter = pill.getAttribute('data-filter');
+          filterPills.forEach((p) => {
+            p.className = 'filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150';
+          });
+          pill.className = 'filter-pill px-3 py-1.5 rounded-lg text-label-sm font-label-sm bg-primary-container text-on-primary border border-primary-container transition-colors duration-150';
+
+          rows.forEach((row) => {
+            const cat = row.getAttribute('data-category');
+            if (filter === 'all' || cat === filter) {
+              row.classList.remove('hidden');
+            } else {
+              row.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      // Slide-over Drawer
+      const drawer = document.getElementById('detail-drawer');
+      const closeDrawerBtn = document.getElementById('close-drawer');
+      const drawerReqId = document.getElementById('drawer-req-id');
+      const drawerDecision = document.getElementById('drawer-decision');
+      const drawerReason = document.getElementById('drawer-reason');
+      const drawerPayload = document.getElementById('drawer-payload');
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          const cells = row.querySelectorAll('td');
+          const reqId = row.getAttribute('data-req');
+          const timestamp = cells[0].textContent.trim();
+          const role = cells[2].textContent.trim();
+          const asset = cells[3].textContent.trim();
+          const decision = cells[4].textContent.trim();
+          const reason = cells[5].textContent.trim();
+
+          drawerReqId.textContent = reqId;
+          drawerDecision.textContent = decision;
+          drawerReason.textContent = reason;
+          drawerPayload.textContent = JSON.stringify({
+            request_id: reqId,
+            timestamp: timestamp,
+            role: role,
+            asset_id: asset,
+            decision: decision,
+            gateway_node: "GW-US-EAST-04"
+          }, null, 2);
+
+          drawer.classList.remove('translate-x-full');
+        });
+      });
+
+      closeDrawerBtn.addEventListener('click', () => {
+        drawer.classList.add('translate-x-full');
+      });
+    })();
+  </script>
+</body></html>

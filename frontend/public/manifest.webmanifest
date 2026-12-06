@@ -1,0 +1,17 @@
+{
+  "name": "IndustrialGuard — OT / SCADA Guardrail Console",
+  "short_name": "IndustrialGuard",
+  "description": "Dual-gateway OT and SCADA security guardrail dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

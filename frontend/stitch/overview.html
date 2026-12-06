@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IndustrialGuard — Overview &amp; Telemetry</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#001551",
+            "secondary-container": "#99efe5",
+            "tertiary-fixed-dim": "#ffb68e",
+            "on-surface": "#181c25",
+            "outline": "#747686",
+            "on-secondary-fixed-variant": "#00504a",
+            "on-error-container": "#93000a",
+            "on-primary-container": "#cad3ff",
+            "surface-container-low": "#f1f3ff",
+            "inverse-surface": "#2c303a",
+            "inverse-primary": "#b7c4ff",
+            "outline-variant": "#c4c5d7",
+            "on-tertiary-fixed": "#331200",
+            "on-secondary-fixed": "#00201d",
+            "secondary": "#006a63",
+            "on-primary-fixed-variant": "#0039b5",
+            "secondary-fixed": "#9cf2e8",
+            "primary-container": "#1d4ed8",
+            "tertiary-container": "#984300",
+            "surface-container": "#ebedfb",
+            "on-background": "#181c25",
+            "primary-fixed": "#dce1ff",
+            "surface-variant": "#dfe2ef",
+            "on-secondary-container": "#006f67",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e5e8f5",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#ffcaae",
+            "background": "#f9f9ff",
+            "on-surface-variant": "#434655",
+            "inverse-on-surface": "#eef0fd",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#f9f9ff",
+            "surface": "#f9f9ff",
+            "on-tertiary-fixed-variant": "#763300",
+            "surface-dim": "#d7d9e7",
+            "primary-fixed-dim": "#b7c4ff",
+            "error-container": "#ffdad6",
+            "secondary-fixed-dim": "#80d5cb",
+            "tertiary-fixed": "#ffdbca",
+            "tertiary": "#733100",
+            "on-error": "#ffffff",
+            "surface-container-highest": "#dfe2ef",
+            "surface-tint": "#2151da",
+            "primary": "#0037b0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["IBM Plex Sans"],
+            "body-md": ["IBM Plex Sans"],
+            "label-sm": ["IBM Plex Sans"],
+            "mono-md": ["IBM Plex Mono"],
+            "body-lg": ["IBM Plex Sans"],
+            "mono-lg": ["IBM Plex Mono"],
+            "label-lg": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "title-md": ["IBM Plex Sans"],
+            "headline-lg-mobile": ["IBM Plex Sans"],
+            "headline-md": ["IBM Plex Sans"],
+            "mono-sm": ["IBM Plex Mono"],
+            "headline-sm": ["IBM Plex Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "mono-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex justify-between items-center w-full px-space-lg h-14">
+<!-- Left: Brand Wordmark -->
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[20px]" data-icon="shield_locked">shield_locked</span>
+<span class="text-title-md font-title-md font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight">IndustrialGuard</span>
+</div>
+<!-- Right: Connection Status & Role Switcher -->
+<div class="flex items-center gap-space-lg">
+<!-- Live SCADA & Gateway Connected Pill -->
+<div class="hidden sm:flex items-center gap-space-sm px-space-sm py-space-xs rounded-lg border border-outline-variant bg-background">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">SCADA &amp; Gateway Connected</span>
+</div>
+<!-- 3-State Role Switcher -->
+<div aria-label="Role Switcher" class="inline-flex items-center rounded-lg border border-outline-variant bg-background p-0.5" role="group">
+<button class="role-btn px-space-sm py-1 rounded-DEFAULT font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Viewer" type="button">Viewer</button>
+<button class="role-btn px-space-sm py-1 rounded-DEFAULT font-label-sm text-label-sm bg-surface-container-lowest text-primary font-semibold border border-outline-variant transition-colors duration-150" data-role="Operator" type="button">Operator</button>
+<button class="role-btn px-space-sm py-1 rounded-DEFAULT font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Supervisor" type="button">Supervisor</button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 min-h-0">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col w-56 shrink-0 bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline py-space-md px-space-sm gap-space-xs">
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-primary dark:text-inverse-primary font-semibold border-l-2 border-primary dark:border-inverse-primary bg-surface-container-low/50 transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitoring">monitoring</span>
+<span class="font-label-lg text-label-lg">Overview &amp; Telemetry</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="terminal">terminal</span>
+<span class="font-label-lg text-label-lg">Ticket &amp; Gateway Lab</span>
+</a>
+<a class="flex items-center justify-between px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px]" data-icon="verified_user">verified_user</span>
+<span class="font-label-lg text-label-lg">HITL Approvals</span>
+</div>
+<span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-lg bg-tertiary-fixed text-tertiary border border-tertiary-fixed-dim font-mono-sm text-mono-sm tabular-nums font-medium">2</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-space-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="receipt_long">receipt_long</span>
+<span class="font-label-lg text-label-lg">Security Audit Log</span>
+</a>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 p-space-md md:p-space-xl overflow-y-auto">
+<div class="max-w-6xl mx-auto flex flex-col gap-space-xl">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-sm">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Overview &amp; Telemetry</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Real-time PLC guardrail posture and deterministic asset telemetry.</p>
+</div>
+<div class="font-mono-sm text-mono-sm text-on-surface-variant tabular-nums">
+            SYNC: 14:22:08 UTC
+          </div>
+</div>
+<!-- Top Row: 3 KPI Stat Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- KPI 1: Attacks Blocked -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex items-start justify-between">
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attacks Blocked</span>
+<span class="font-mono-lg text-mono-lg text-on-surface tabular-nums font-semibold">14</span>
+</div>
+<div class="p-space-sm rounded-lg bg-error-container/40 border border-error-container text-error">
+<span class="material-symbols-outlined text-[20px]" data-icon="shield_lock">shield_lock</span>
+</div>
+</div>
+<!-- KPI 2: Pending HITL Approvals -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex items-start justify-between">
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pending HITL Approvals</span>
+<span class="font-mono-lg text-mono-lg text-on-surface tabular-nums font-semibold">2</span>
+</div>
+<div class="p-space-sm rounded-lg bg-tertiary-fixed/50 border border-tertiary-fixed-dim text-tertiary">
+<span class="material-symbols-outlined text-[20px]" data-icon="warning">warning</span>
+</div>
+</div>
+<!-- KPI 3: Active Assets -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg flex items-start justify-between">
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Active Assets</span>
+<span class="font-mono-lg text-mono-lg text-on-surface tabular-nums font-semibold">4</span>
+</div>
+<div class="p-space-sm rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitoring">monitoring</span>
+</div>
+</div>
+</section>
+<!-- Main Area: 2x2 Grid of 4 SCADA Asset Cards -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Asset 1: Turbine-3 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg md:p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="cyclone">cyclone</span>
+<h2 class="font-title-md text-title-md text-on-surface">Turbine-3</h2>
+</div>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim font-label-sm text-label-sm text-secondary">Healthy</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Vibration</span>
+<span class="font-mono-md text-mono-md text-on-surface tabular-nums">2.1 / 7.5 mm/s</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 28%"></div>
+</div>
+</div>
+<div class="flex justify-end pt-space-xs">
+<button class="px-space-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-sm text-label-sm text-on-surface transition-colors duration-150" onclick="openDrawer('Turbine-3', 'PLC-TRB-03', '2.1 / 7.5 mm/s', 'Healthy')" type="button">
+                Inspect
+              </button>
+</div>
+</article>
+<!-- Asset 2: Boiler-1 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg md:p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="thermostat">thermostat</span>
+<h2 class="font-title-md text-title-md text-on-surface">Boiler-1</h2>
+</div>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim font-label-sm text-label-sm text-secondary">Healthy</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Temperature</span>
+<span class="font-mono-md text-mono-md text-on-surface tabular-nums">310 / 450 °C</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 68.8%"></div>
+</div>
+</div>
+<div class="flex justify-end pt-space-xs">
+<button class="px-space-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-sm text-label-sm text-on-surface transition-colors duration-150" onclick="openDrawer('Boiler-1', 'PLC-BLR-01', '310 / 450 °C', 'Healthy')" type="button">
+                Inspect
+              </button>
+</div>
+</article>
+<!-- Asset 3: Compressor-2 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg md:p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="compress">compress</span>
+<h2 class="font-title-md text-title-md text-on-surface">Compressor-2</h2>
+</div>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim font-label-sm text-label-sm text-secondary">Healthy</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pressure</span>
+<span class="font-mono-md text-mono-md text-on-surface tabular-nums">14.5 / 22.0 bar</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 65.9%"></div>
+</div>
+</div>
+<div class="flex justify-end pt-space-xs">
+<button class="px-space-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-sm text-label-sm text-on-surface transition-colors duration-150" onclick="openDrawer('Compressor-2', 'PLC-CMP-02', '14.5 / 22.0 bar', 'Healthy')" type="button">
+                Inspect
+              </button>
+</div>
+</article>
+<!-- Asset 4: Generator-4 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg md:p-space-xl flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="bolt">bolt</span>
+<h2 class="font-title-md text-title-md text-on-surface">Generator-4</h2>
+</div>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim font-label-sm text-label-sm text-secondary">Healthy</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Power</span>
+<span class="font-mono-md text-mono-md text-on-surface tabular-nums">42.0 / 65.0 MW</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-secondary rounded-full" style="width: 64.6%"></div>
+</div>
+</div>
+<div class="flex justify-end pt-space-xs">
+<button class="px-space-md py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low font-label-sm text-label-sm text-on-surface transition-colors duration-150" onclick="openDrawer('Generator-4', 'PLC-GEN-04', '42.0 / 65.0 MW', 'Healthy')" type="button">
+                Inspect
+              </button>
+</div>
+</article>
+</section>
+</div>
+</main>
+</div>
+<!-- Right-hand Slide-Over Drawer (Closed by default) -->
+<div class="fixed inset-y-0 right-0 z-40 w-full max-w-sm bg-surface-container-lowest border-l border-outline-variant transform translate-x-full transition-transform duration-200 flex flex-col" id="inspect-drawer">
+<div class="flex items-center justify-between px-space-lg h-14 border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<span class="font-title-md text-title-md text-on-surface" id="drawer-asset-name">Turbine-3</span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant" id="drawer-asset-id">PLC-TRB-03</span>
+</div>
+<button aria-label="Close drawer" class="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" onclick="closeDrawer()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<div class="p-space-lg flex flex-col gap-space-lg flex-1 overflow-y-auto">
+<div class="flex items-center justify-between pb-space-md border-b border-outline-variant">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Guardrail Status</span>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container/40 border border-secondary-fixed-dim font-label-sm text-label-sm text-secondary" id="drawer-status">Healthy</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Live Telemetry / PLC Threshold</span>
+<span class="font-mono-lg text-mono-lg text-on-surface tabular-nums" id="drawer-metric">2.1 / 7.5 mm/s</span>
+</div>
+<div class="p-space-md rounded-lg bg-background border border-outline-variant flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Gateway Policy</span>
+<span class="font-mono-sm text-mono-sm text-on-surface">READ_ONLY_VERIFIED · TLS 1.3</span>
+</div>
+</div>
+</div>
+<script>
+    // Role Switcher interaction
+    const roleButtons = document.querySelectorAll('.role-btn');
+    roleButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        roleButtons.forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'text-primary', 'font-semibold', 'border', 'border-outline-variant');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-primary', 'font-semibold', 'border', 'border-outline-variant');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+
+    // Slide-over Drawer interaction
+    const drawer = document.getElementById('inspect-drawer');
+    function openDrawer(name, id, metric, status) {
+      document.getElementById('drawer-asset-name').textContent = name;
+      document.getElementById('drawer-asset-id').textContent = id;
+      document.getElementById('drawer-metric').textContent = metric;
+      document.getElementById('drawer-status').textContent = status;
+      drawer.classList.remove('translate-x-full');
+    }
+    function closeDrawer() {
+      drawer.classList.add('translate-x-full');
+    }
+  </script>
+</body></html>

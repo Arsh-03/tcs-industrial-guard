@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from contracts import GatewayResponse, ProposedToolCall, TelemetryFact
+from contracts import GatewayResponse, TelemetryFact
 from control_gateway import store
-from control_gateway.graph import gateway_graph
+from control_gateway.auth import create_access_token, require_gateway_role
+from control_gateway.graph import gateway_graph, get_enforcer
 
 
 def _get_db_path() -> Path:
@@ -31,11 +32,12 @@ def _get_expected_mfa_code() -> str:
 
 
 class ProcessGatewayRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     request_id: Optional[str] = None
     user_prompt: str = Field(..., min_length=1)
-    role: Literal["viewer", "operator", "supervisor"]
+    role: Optional[Literal["viewer", "operator", "supervisor"]] = None
     extracted_facts: TelemetryFact
-    proposed_tool: Optional[ProposedToolCall] = None
     raw_ticket: Optional[str] = None
 
 
@@ -45,9 +47,24 @@ class HITLDecisionRequest(BaseModel):
     reason: Optional[str] = None
 
 
+class TokenIssueRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["viewer", "operator", "supervisor"]
+    sub: str = Field(default="dashboard-user", min_length=1, max_length=64)
+
+
+class TokenIssueResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    role: Literal["viewer", "operator", "supervisor"]
+    expires_in: int = 3600
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store.init_gateway_db(_get_db_path())
+    get_enforcer()
     yield
 
 
@@ -86,17 +103,32 @@ def health() -> Dict[str, Any]:
     }
 
 
+@app.post("/gateway/auth/token", response_model=TokenIssueResponse)
+def issue_auth_token(payload: TokenIssueRequest) -> TokenIssueResponse:
+    token = create_access_token(role=payload.role, sub=payload.sub, expires_minutes=60)
+    return TokenIssueResponse(
+        access_token=token,
+        token_type="bearer",
+        role=payload.role,
+        expires_in=3600,
+    )
+
+
 @app.post("/gateway/process", response_model=GatewayResponse)
-def process_gateway(payload: ProcessGatewayRequest) -> GatewayResponse:
+def process_gateway(
+    payload: ProcessGatewayRequest,
+    role: Literal["viewer", "operator", "supervisor"] = Depends(require_gateway_role),
+) -> GatewayResponse:
     req_id = payload.request_id or f"req_{uuid.uuid4().hex[:8]}"
     db_path = _get_db_path()
+    sanitized_facts = payload.extracted_facts.model_copy(update={"is_tainted": True})
 
     initial_state = {
         "request_id": req_id,
         "user_prompt": payload.user_prompt,
-        "role": payload.role,
-        "extracted_facts": payload.extracted_facts,
-        "proposed_tool": payload.proposed_tool,
+        "role": role,
+        "extracted_facts": sanitized_facts,
+        "proposed_tool": None,
         "hitl_approved": False,
         "db_path": db_path,
         "scada_base_url": _get_scada_base_url(),

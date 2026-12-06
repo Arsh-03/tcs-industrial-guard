@@ -65,25 +65,31 @@ def _compute_next_value(asset: SCADAAsset) -> float:
     return round(max(safe_min, min(safe_max, candidate)), 2)
 
 
+def _tick_once(db_path: Path) -> None:
+    """Run one synchronous SCADA telemetry tick against SQLite."""
+    now = datetime.now(timezone.utc)
+    for asset in db.get_all_assets(db_path):
+        next_val = _compute_next_value(asset)
+        db.update_asset_telemetry(
+            asset_id=asset.asset_id,
+            live_value=next_val,
+            updated_at=now,
+            db_path=db_path,
+        )
+
+
 async def _sensor_ticker_loop() -> None:
     """Background task updating live SCADA sensor readings every 2 seconds."""
     while True:
         await asyncio.sleep(_get_tick_interval())
-        db_path = _get_db_path()
-        now = datetime.now(timezone.utc)
-        for asset in db.get_all_assets(db_path):
-            next_val = _compute_next_value(asset)
-            db.update_asset_telemetry(
-                asset_id=asset.asset_id,
-                live_value=next_val,
-                updated_at=now,
-                db_path=db_path,
-            )
+        await asyncio.to_thread(_tick_once, _get_db_path())
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    db.init_db(db_path=_get_db_path(), mock_path=_get_mock_path())
+    await asyncio.to_thread(
+        db.init_db, db_path=_get_db_path(), mock_path=_get_mock_path()
+    )
     ticker_task = asyncio.create_task(_sensor_ticker_loop())
     try:
         yield

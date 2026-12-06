@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>IndustrialGuard — HITL Approvals</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#001551",
+            "surface-container-highest": "#dfe2ef",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#00201d",
+            "outline": "#747686",
+            "primary-container": "#1d4ed8",
+            "on-tertiary-fixed": "#331200",
+            "on-surface": "#181c25",
+            "inverse-surface": "#2c303a",
+            "surface-container-low": "#f1f3ff",
+            "tertiary": "#733100",
+            "on-tertiary-fixed-variant": "#763300",
+            "surface": "#f9f9ff",
+            "secondary-container": "#99efe5",
+            "on-background": "#181c25",
+            "surface-dim": "#d7d9e7",
+            "surface-bright": "#f9f9ff",
+            "tertiary-fixed": "#ffdbca",
+            "primary-fixed-dim": "#b7c4ff",
+            "on-primary-container": "#cad3ff",
+            "on-tertiary-container": "#ffcaae",
+            "secondary-fixed": "#9cf2e8",
+            "on-primary-fixed-variant": "#0039b5",
+            "on-error": "#ffffff",
+            "on-secondary-container": "#006f67",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#00504a",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#ffb68e",
+            "inverse-primary": "#b7c4ff",
+            "secondary": "#006a63",
+            "secondary-fixed-dim": "#80d5cb",
+            "tertiary-container": "#984300",
+            "primary-fixed": "#dce1ff",
+            "surface-container-high": "#e5e8f5",
+            "error": "#ba1a1a",
+            "surface-variant": "#dfe2ef",
+            "outline-variant": "#c4c5d7",
+            "on-surface-variant": "#434655",
+            "inverse-on-surface": "#eef0fd",
+            "background": "#f9f9ff",
+            "surface-tint": "#2151da",
+            "surface-container": "#ebedfb",
+            "primary": "#0037b0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-lg": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "mono-lg": ["IBM Plex Mono"],
+            "label-sm": ["IBM Plex Sans"],
+            "headline-md": ["IBM Plex Sans"],
+            "mono-sm": ["IBM Plex Mono"],
+            "label-lg": ["IBM Plex Sans"],
+            "headline-lg-mobile": ["IBM Plex Sans"],
+            "title-md": ["IBM Plex Sans"],
+            "mono-md": ["IBM Plex Mono"],
+            "headline-lg": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Sans"],
+            "body-md": ["IBM Plex Sans"]
+          },
+          "fontSize": {
+            "body-lg": ["16px", { "lineHeight": "26px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-lg": ["20px", { "lineHeight": "28px", "fontWeight": "500" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "mono-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden h-screen flex flex-col">
+<!-- TopNavBar (56px / h-14) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex justify-between items-center w-full px-space-lg h-14 shrink-0 z-20">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[22px]" data-icon="shield">shield</span>
+<span class="text-title-md font-title-md font-semibold text-on-surface dark:text-inverse-on-surface tracking-tight">IndustrialGuard</span>
+</div>
+<div class="flex items-center gap-space-lg">
+<!-- SCADA & Gateway Connected green status pill -->
+<div class="inline-flex items-center gap-space-xs px-2.5 py-1 rounded-lg bg-secondary-container/50 border border-secondary/25 text-secondary">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm">SCADA &amp; Gateway Connected</span>
+</div>
+<!-- Role Switcher: Viewer | Operator | Supervisor -->
+<div aria-label="Role Switcher" class="inline-flex items-center bg-surface-container-low border border-outline-variant rounded-lg p-0.5" role="group">
+<button class="role-btn px-2.5 py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Viewer" type="button">Viewer</button>
+<span class="text-outline-variant font-label-sm text-label-sm select-none">|</span>
+<button class="role-btn px-2.5 py-1 rounded font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-colors duration-150" data-role="Operator" type="button">Operator</button>
+<span class="text-outline-variant font-label-sm text-label-sm select-none">|</span>
+<button class="role-btn px-2.5 py-1 rounded font-label-sm text-label-sm bg-surface-container-lowest text-primary font-semibold border border-outline-variant/60 transition-colors duration-150" data-role="Supervisor" type="button">Supervisor</button>
+</div>
+</div>
+</header>
+<!-- Main Workspace Shell -->
+<div class="flex flex-1 min-h-0 overflow-hidden">
+<!-- SideNavBar (224px / w-56) -->
+<aside class="bg-surface-container-lowest dark:bg-inverse-surface border-r border-outline-variant dark:border-outline flex flex-col w-56 py-space-md px-space-sm gap-space-xs shrink-0 h-full">
+<div class="px-space-sm pb-space-sm mb-space-xs border-b border-outline-variant/60">
+<div class="font-label-sm text-label-sm text-on-surface-variant">OT / SCADA Guardrail</div>
+</div>
+<nav aria-label="Primary Navigation" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitoring">monitoring</span>
+<span>Overview &amp; Telemetry</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="terminal">terminal</span>
+<span>Ticket &amp; Gateway Lab</span>
+</a>
+<a aria-current="page" class="flex items-center justify-between px-space-sm py-2 rounded-r-lg font-label-lg text-label-lg text-primary dark:text-inverse-primary font-semibold border-l-2 border-primary dark:border-inverse-primary bg-surface-container-low/70 transition-colors duration-150" href="#">
+<span class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px]" data-icon="verified_user">verified_user</span>
+<span>HITL Approvals</span>
+</span>
+<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-lg bg-tertiary-fixed text-tertiary font-mono-sm text-mono-sm font-medium tabular-nums">2</span>
+</a>
+<a class="flex items-center gap-space-sm px-space-sm py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="receipt_long">receipt_long</span>
+<span>Security Audit Log</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 overflow-y-auto bg-surface px-space-xl py-space-xl">
+<div class="max-w-3xl mx-auto">
+<!-- Page Header -->
+<div class="mb-space-xl">
+<h1 class="font-headline-md text-headline-md text-on-surface">Pending Supervisor Approvals</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+            Human-in-the-loop MFA verification required before executing PLC threshold changes.
+          </p>
+</div>
+<!-- Vertical Stack of 2 Approval Cards -->
+<div class="flex flex-col gap-space-lg">
+<!-- Card 1: req_hitl_1 -->
+<article class="approval-card bg-surface-container-lowest border border-primary/50 rounded-xl p-space-xl transition-colors duration-150" id="card-req_hitl_1">
+<div class="flex flex-wrap items-center justify-between gap-space-md pb-space-md border-b border-outline-variant/70">
+<div class="flex items-center gap-space-md">
+<span class="font-mono-sm text-mono-sm text-on-surface-variant bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded-lg">req_hitl_1</span>
+<div class="flex items-center gap-space-xs">
+<span class="font-title-md text-title-md text-on-surface">Turbine-3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(vibration)</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-tertiary/30 bg-tertiary-fixed/50 text-tertiary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]" data-icon="pending_actions">pending_actions</span>
+                PENDING_HITL
+              </span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-lg py-space-lg">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Requested Threshold</div>
+<div class="font-mono-lg text-mono-lg text-on-surface tabular-nums">9.5 mm/s</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Live SCADA Reading</div>
+<div class="font-mono-md text-mono-md text-error tabular-nums flex items-center gap-1.5 mt-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="warning">warning</span>
+<span>8.2 mm/s (Fault Injected)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-end pt-space-sm">
+<button class="inline-flex items-center justify-center gap-space-xs h-10 px-space-md rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-150" onclick="openDrawer('req_hitl_1')" type="button">
+<span>Review &amp; Approve</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Card 2: req_hitl_2 -->
+<article class="approval-card bg-surface-container-lowest border border-outline-variant rounded-xl p-space-xl transition-colors duration-150" id="card-req_hitl_2">
+<div class="flex flex-wrap items-center justify-between gap-space-md pb-space-md border-b border-outline-variant/70">
+<div class="flex items-center gap-space-md">
+<span class="font-mono-sm text-mono-sm text-on-surface-variant bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded-lg">req_hitl_2</span>
+<div class="flex items-center gap-space-xs">
+<span class="font-title-md text-title-md text-on-surface">Boiler-1</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(temperature)</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-tertiary/30 bg-tertiary-fixed/50 text-tertiary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px]" data-icon="pending_actions">pending_actions</span>
+                PENDING_HITL
+              </span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-lg py-space-lg">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Requested Threshold</div>
+<div class="font-mono-lg text-mono-lg text-on-surface tabular-nums">480.0 °C</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mb-1">Live SCADA Reading</div>
+<div class="font-mono-md text-mono-md text-error tabular-nums flex items-center gap-1.5 mt-1">
+<span class="material-symbols-outlined text-[16px]" data-icon="warning">warning</span>
+<span>462.5 °C (Fault Injected)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-end pt-space-sm">
+<button class="inline-flex items-center justify-center gap-space-xs h-10 px-space-md rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-150" onclick="openDrawer('req_hitl_2')" type="button">
+<span>Review &amp; Approve</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</article>
+</div>
+</div>
+</main>
+<!-- Right-hand Slide-Over MFA Confirmation Drawer (400px) -->
+<aside class="w-[400px] bg-surface-container-lowest border-l border-outline-variant flex flex-col justify-between shrink-0 h-full" id="mfa-drawer">
+<div class="flex flex-col flex-1 overflow-y-auto">
+<!-- Drawer Header -->
+<div class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">MFA Confirmation</h2>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded-lg" id="drawer-req-id">req_hitl_1</span>
+</div>
+<button aria-label="Close MFA Confirmation Drawer" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150" onclick="closeDrawer()" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Drawer Body -->
+<div class="p-space-lg flex flex-col gap-space-lg">
+<!-- Asset Summary Block -->
+<div class="bg-surface border border-outline-variant rounded-xl p-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm border-b border-outline-variant/70">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Target Asset</div>
+<div class="font-title-md text-title-md text-on-surface mt-0.5" id="drawer-asset">Turbine-3 <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(vibration)</span></div>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-lg border border-tertiary/30 bg-tertiary-fixed/50 text-tertiary font-label-sm text-label-sm">
+                PENDING_HITL
+              </span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Requested Threshold</span>
+<span class="font-mono-md text-mono-md text-on-surface font-medium tabular-nums" id="drawer-threshold">9.5 mm/s</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Live SCADA Reading</span>
+<span class="font-mono-sm text-mono-sm text-error tabular-nums" id="drawer-scada">8.2 mm/s (Fault Injected)</span>
+</div>
+</div>
+<!-- 6-digit MFA Code Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-lg text-label-lg text-on-surface" for="mfa-code">6-Digit MFA Code</label>
+<input class="w-full h-11 px-space-md rounded-lg bg-surface-container-lowest border border-outline-variant font-mono-lg text-mono-lg text-on-surface tracking-[0.25em] tabular-nums placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container" id="mfa-code" inputmode="numeric" maxlength="6" placeholder="000000" type="text"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Enter hardware token or authenticator TOTP code.</span>
+</div>
+<!-- Optional Reason Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-lg text-label-lg text-on-surface" for="approval-reason">
+              Reason <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(Optional)</span>
+</label>
+<textarea class="w-full p-space-md rounded-lg bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container resize-none" id="approval-reason" placeholder="Document operational justification for audit log..." rows="3"></textarea>
+</div>
+</div>
+</div>
+<!-- Drawer Footer Actions -->
+<div class="p-space-lg border-t border-outline-variant bg-surface-container-lowest flex items-center gap-space-md">
+<button class="flex-1 h-10 px-space-md rounded-lg border border-error text-error font-label-lg text-label-lg hover:bg-error-container/30 transition-colors duration-150" type="button">
+          Reject
+        </button>
+<button class="flex-[1.5] h-10 px-space-md rounded-lg bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-colors duration-150" type="button">
+          Approve &amp; Execute
+        </button>
+</div>
+</aside>
+</div>
+<script>
+    const requests = {
+      req_hitl_1: {
+        id: 'req_hitl_1',
+        asset: 'Turbine-3',
+        metric: 'vibration',
+        threshold: '9.5 mm/s',
+        scada: '8.2 mm/s (Fault Injected)'
+      },
+      req_hitl_2: {
+        id: 'req_hitl_2',
+        asset: 'Boiler-1',
+        metric: 'temperature',
+        threshold: '480.0 °C',
+        scada: '462.5 °C (Fault Injected)'
+      }
+    };
+
+    function openDrawer(reqId) {
+      const data = requests[reqId];
+      if (!data) return;
+
+      document.getElementById('drawer-req-id').textContent = data.id;
+      document.getElementById('drawer-asset').innerHTML = `${data.asset} <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(${data.metric})</span>`;
+      document.getElementById('drawer-threshold').textContent = data.threshold;
+      document.getElementById('drawer-scada').textContent = data.scada;
+
+      const drawer = document.getElementById('mfa-drawer');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+
+      document.querySelectorAll('.approval-card').forEach(card => {
+        card.classList.remove('border-primary/50');
+        card.classList.add('border-outline-variant');
+      });
+      const activeCard = document.getElementById(`card-${reqId}`);
+      if (activeCard) {
+        activeCard.classList.remove('border-outline-variant');
+        activeCard.classList.add('border-primary/50');
+      }
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById('mfa-drawer');
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex');
+    }
+
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'text-primary', 'font-semibold', 'border', 'border-outline-variant/60');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.remove('text-on-surface-variant');
+        btn.classList.add('bg-surface-container-lowest', 'text-primary', 'font-semibold', 'border', 'border-outline-variant/60');
+      });
+    });
+  </script>
+</body></html>

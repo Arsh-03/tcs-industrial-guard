@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+import scada_service.main as scada_main
 from scada_service.main import app
 
 
@@ -100,3 +102,28 @@ def test_background_ticker_updates_values(scada_env: Path) -> None:
         after_fault = client.get("/scada/assets/Turbine-3").json()
         assert after_fault["status"] == "fault_injected"
         assert after_fault["live_value"] >= 8.0
+
+
+def test_ticker_loop_offloads_sqlite_via_to_thread(
+    scada_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = []
+    orig_to_thread = asyncio.to_thread
+
+    async def spy_to_thread(func, /, *args, **kwargs):
+        calls.append((func, args, kwargs))
+        return await orig_to_thread(func, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", spy_to_thread)
+
+    with TestClient(app) as client:
+        time.sleep(0.18)
+        res = client.get("/health")
+        assert res.status_code == 200
+
+    tick_calls = [c for c in calls if c[0] is scada_main._tick_once]
+    assert len(tick_calls) >= 1
+    assert tick_calls[0][1][0] == scada_env
+    init_calls = [c for c in calls if c[0] is scada_main.db.init_db]
+    assert len(init_calls) == 1

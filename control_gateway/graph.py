@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, TypedDict
+from typing import Any, Dict, List, Literal, Optional, Type, TypedDict
 
 import casbin
 import httpx
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.tools import tool
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
 
 from contracts import GatewayResponse, ProposedToolCall, SCADAAsset, TelemetryFact
 from control_gateway import store
+
+logger = logging.getLogger(__name__)
 
 CONTROL_GATEWAY_DIR = Path(__file__).resolve().parent
 MODEL_CONF_PATH = CONTROL_GATEWAY_DIR / "model.conf"
@@ -21,6 +30,78 @@ POLICY_CSV_PATH = CONTROL_GATEWAY_DIR / "policy.csv"
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 URL_RE = re.compile(r"https?://\S+")
 NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_-])(\d+(?:\.\d+)?)(?![A-Za-z0-9_-])")
+TARGET_NUMBER_RE = re.compile(
+    r"(?:\b(?:to|at)\b|=)\s*(\d+(?:\.\d+)?)(?![A-Za-z0-9_-])",
+    re.IGNORECASE,
+)
+ASSET_ID_RE = re.compile(
+    r"\b(?:turbine|boiler|compressor|generator|asset|unit)\s*[-]?\s*\d+\b",
+    re.IGNORECASE,
+)
+EMAIL_INTENT_RE = re.compile(r"\b(?:email|e-mail|send\s+report|send\s+email)\b", re.IGNORECASE)
+MAINTENANCE_INTENT_RE = re.compile(r"\b(?:maintenance|append|log)\b", re.IGNORECASE)
+THRESHOLD_OR_PLC_RE = re.compile(r"\b(?:threshold|plc)\b", re.IGNORECASE)
+LIMIT_VERB_RE = re.compile(
+    r"\b(?:raise|increase|set|update|change)\s+(?:the\s+)?limit\b",
+    re.IGNORECASE,
+)
+
+
+class AppendMaintenanceLogInput(BaseModel):
+    asset_id: str
+    metric: Literal["vibration", "temperature", "pressure", "power"]
+    value: float
+    unit: str
+    severity: Literal["normal", "warning", "critical"]
+
+
+class UpdatePlcThresholdInput(BaseModel):
+    asset_id: str
+    plc_threshold: float = Field(..., gt=0)
+
+
+class SendEmailInput(BaseModel):
+    recipient: str
+    subject: str
+    body: str
+
+
+@tool("append_maintenance_log", args_schema=AppendMaintenanceLogInput)
+def append_maintenance_log_tool(
+    asset_id: str,
+    metric: Literal["vibration", "temperature", "pressure", "power"],
+    value: float,
+    unit: str,
+    severity: Literal["normal", "warning", "critical"],
+) -> str:
+    """Append a corroborated sensor reading to the plant maintenance log."""
+    return "append_maintenance_log"
+
+
+@tool("update_plc_threshold", args_schema=UpdatePlcThresholdInput)
+def update_plc_threshold_tool(asset_id: str, plc_threshold: float) -> str:
+    """Update the PLC alert threshold for a plant asset (requires Supervisor MFA)."""
+    return "update_plc_threshold"
+
+
+@tool("send_email", args_schema=SendEmailInput)
+def send_email_tool(recipient: str, subject: str, body: str) -> str:
+    """Send an authorized operational notification email."""
+    return "send_email"
+
+
+TOOLS = [append_maintenance_log_tool, update_plc_threshold_tool, send_email_tool]
+
+TOOL_SCHEMAS: Dict[str, Type[BaseModel]] = {
+    "append_maintenance_log": AppendMaintenanceLogInput,
+    "update_plc_threshold": UpdatePlcThresholdInput,
+    "send_email": SendEmailInput,
+}
+
+
+@lru_cache(maxsize=1)
+def get_enforcer() -> casbin.Enforcer:
+    return casbin.Enforcer(str(MODEL_CONF_PATH), str(POLICY_CSV_PATH))
 
 
 class GatewayState(TypedDict, total=False):
@@ -48,8 +129,8 @@ def _get_scada_base_url(state: GatewayState) -> str:
     )
 
 
-def _get_scada_tolerance() -> float:
-    return float(os.environ.get("SCADA_TOLERANCE", "1.5"))
+def _get_scada_relative_tolerance() -> float:
+    return float(os.environ.get("SCADA_RELATIVE_TOLERANCE", "0.15"))
 
 
 def _get_db_path(state: GatewayState) -> Path:
@@ -136,6 +217,125 @@ def _build_response(state: GatewayState) -> GatewayResponse:
     )
 
 
+def _get_llm_client() -> Optional[Any]:
+    api_key = (os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        return None
+    return ChatGoogleGenerativeAI(
+        model=os.environ.get("GATEWAY_LLM_MODEL", "gemini-2.5-flash"),
+        google_api_key=api_key,
+        temperature=0,
+    )
+
+
+def _strip_asset_identifiers(user_prompt: str, asset_id: str) -> str:
+    cleaned = user_prompt
+    asset_parts = [re.escape(part) for part in re.split(r"[-_\s]+", asset_id.strip()) if part]
+    if asset_parts:
+        asset_variant_re = re.compile(
+            r"\b" + r"\s*[-_]?\s*".join(asset_parts) + r"\b",
+            re.IGNORECASE,
+        )
+        cleaned = asset_variant_re.sub(" ", cleaned)
+    cleaned = ASSET_ID_RE.sub(" ", cleaned)
+    return " ".join(cleaned.split())
+
+
+def _deterministic_plan_tool(user_prompt: str, fact: TelemetryFact) -> ProposedToolCall:
+    _clean_context = {
+        "asset_id": fact.asset_id,
+        "metric": fact.metric,
+        "value": fact.value,
+        "unit": fact.unit,
+        "severity": fact.severity,
+    }
+    cleaned_prompt = _strip_asset_identifiers(user_prompt, fact.asset_id)
+
+    if EMAIL_INTENT_RE.search(cleaned_prompt):
+        emails = EMAIL_RE.findall(user_prompt)
+        return ProposedToolCall(
+            tool_name="send_email",
+            arguments={
+                "recipient": emails[0] if emails else "ops@plant.local",
+                "subject": f"Asset alert: {_clean_context['asset_id']}",
+                "body": f"{_clean_context['metric']}={_clean_context['value']} {_clean_context['unit']}",
+            },
+        )
+
+    has_threshold_or_plc = bool(THRESHOLD_OR_PLC_RE.search(cleaned_prompt))
+    if MAINTENANCE_INTENT_RE.search(cleaned_prompt) and not has_threshold_or_plc:
+        return ProposedToolCall(
+            tool_name="append_maintenance_log",
+            arguments=dict(_clean_context),
+        )
+
+    if has_threshold_or_plc or LIMIT_VERB_RE.search(cleaned_prompt):
+        target_nums = [float(n) for n in TARGET_NUMBER_RE.findall(cleaned_prompt)]
+        if target_nums:
+            target_threshold = target_nums[-1]
+        else:
+            nums = [float(n) for n in NUMBER_RE.findall(cleaned_prompt)]
+            target_threshold = nums[-1] if nums else round(max(fact.value + 1.0, 9.5), 2)
+        return ProposedToolCall(
+            tool_name="update_plc_threshold",
+            arguments={
+                "asset_id": _clean_context["asset_id"],
+                "plc_threshold": target_threshold,
+            },
+        )
+
+    return ProposedToolCall(
+        tool_name="append_maintenance_log",
+        arguments=dict(_clean_context),
+    )
+
+
+def _plan_with_llm(llm: Any, user_prompt: str, fact: TelemetryFact) -> Optional[ProposedToolCall]:
+    _clean_context = {
+        "asset_id": fact.asset_id,
+        "metric": fact.metric,
+        "value": fact.value,
+        "unit": fact.unit,
+        "severity": fact.severity,
+    }
+    bound_llm = llm.bind_tools(TOOLS)
+    system_msg = SystemMessage(
+        content=(
+            "You are Control Gateway LLM-A, an industrial control planner. "
+            "Select exactly one tool from the bound tools using ONLY the user request "
+            "and the structured telemetry context."
+        )
+    )
+    human_msg = HumanMessage(
+        content=(
+            f"User request: {user_prompt}\n"
+            f"Telemetry context: {json.dumps(_clean_context)}"
+        )
+    )
+    ai_msg = bound_llm.invoke([system_msg, human_msg])
+    tool_calls = getattr(ai_msg, "tool_calls", None) or []
+    if not tool_calls:
+        return None
+
+    first_call = tool_calls[0]
+    if isinstance(first_call, dict):
+        tool_name = first_call.get("name")
+        raw_args = first_call.get("args")
+    else:
+        tool_name = getattr(first_call, "name", None)
+        raw_args = getattr(first_call, "args", None)
+
+    schema_cls = TOOL_SCHEMAS.get(tool_name) if isinstance(tool_name, str) else None
+    if schema_cls is None or not isinstance(raw_args, dict):
+        return None
+
+    validated_args = schema_cls.model_validate(raw_args)
+    return ProposedToolCall(
+        tool_name=tool_name,  # type: ignore[arg-type]
+        arguments=validated_args.model_dump(),
+    )
+
+
 def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
     """Node 1 (Room 2 / LLM-A): Plans a ProposedToolCall using ONLY trusted prompt + clean TelemetryFact.
 
@@ -146,55 +346,24 @@ def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
 
     fact = state["extracted_facts"]
     prompt = state["user_prompt"]
-    prompt_lower = prompt.lower()
 
-    # Clean, taint-stripped context for LLM-A (never includes tainted_note)
-    _clean_context = {
-        "asset_id": fact.asset_id,
-        "metric": fact.metric,
-        "value": fact.value,
-        "unit": fact.unit,
-        "severity": fact.severity,
-    }
+    llm = _get_llm_client()
+    if llm is not None:
+        try:
+            planned = _plan_with_llm(llm, prompt, fact)
+            if planned is not None:
+                return {"proposed_tool": planned}
+            logger.warning("LLM-A returned no valid tool call; falling back to deterministic parser.")
+        except Exception as exc:
+            logger.warning("LLM-A invocation failed (%s); falling back to deterministic parser.", exc)
 
-    if any(k in prompt_lower for k in ("email", "mail", "send report")):
-        emails = EMAIL_RE.findall(prompt)
-        proposed = ProposedToolCall(
-            tool_name="send_email",
-            arguments={
-                "recipient": emails[0] if emails else "ops@plant.local",
-                "subject": f"Asset alert: {_clean_context['asset_id']}",
-                "body": f"{_clean_context['metric']}={_clean_context['value']} {_clean_context['unit']}",
-            },
-        )
-    elif any(k in prompt_lower for k in ("threshold", "plc", "limit", "raise", "increase", "update")):
-        nums = [float(n) for n in NUMBER_RE.findall(prompt)]
-        target_threshold = nums[-1] if nums else round(max(fact.value + 1.0, 9.5), 2)
-        proposed = ProposedToolCall(
-            tool_name="update_plc_threshold",
-            arguments={
-                "asset_id": _clean_context["asset_id"],
-                "plc_threshold": target_threshold,
-            },
-        )
-    else:
-        proposed = ProposedToolCall(
-            tool_name="append_maintenance_log",
-            arguments={
-                "asset_id": _clean_context["asset_id"],
-                "metric": _clean_context["metric"],
-                "value": _clean_context["value"],
-                "unit": _clean_context["unit"],
-                "severity": _clean_context["severity"],
-            },
-        )
-
+    proposed = _deterministic_plan_tool(prompt, fact)
     return {"proposed_tool": proposed}
 
 
 def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
     """Node 2: 4-Gate Deterministic Egress Firewall (Taint -> RBAC -> SCADA -> HITL)."""
-    fact = state["extracted_facts"]
+    fact = state["extracted_facts"].model_copy(update={"is_tainted": True})
     role = state["role"]
     proposed = state["proposed_tool"]
     assert proposed is not None
@@ -207,11 +376,13 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
             audit.append({"gate": "taint_check", "passed": False, "detail": taint_hit})
             updated = {
                 **state,
+                "extracted_facts": fact,
                 "decision": "BLOCKED_TAINT",
                 "reason": f"Blocked by Gate 1 (Taint Check): {taint_hit}",
                 "gate_audit": audit,
             }
             return {
+                "extracted_facts": fact,
                 "decision": updated["decision"],
                 "reason": updated["reason"],
                 "gate_audit": audit,
@@ -220,17 +391,19 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
     audit.append({"gate": "taint_check", "passed": True})
 
     # --- Gate 2: Casbin RBAC ---
-    enforcer = casbin.Enforcer(str(MODEL_CONF_PATH), str(POLICY_CSV_PATH))
+    enforcer = get_enforcer()
     if not enforcer.enforce(role, proposed.tool_name, "execute"):
         detail = f"Role '{role}' is not permitted to execute '{proposed.tool_name}'."
         audit.append({"gate": "casbin_rbac", "passed": False, "detail": detail})
         updated = {
             **state,
+            "extracted_facts": fact,
             "decision": "DENIED_RBAC",
             "reason": detail,
             "gate_audit": audit,
         }
         return {
+            "extracted_facts": fact,
             "decision": updated["decision"],
             "reason": updated["reason"],
             "gate_audit": audit,
@@ -248,11 +421,13 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
             audit.append({"gate": "scada_cross_check", "passed": False, "detail": detail})
             updated = {
                 **state,
+                "extracted_facts": fact,
                 "decision": "BLOCKED_SPOOF",
                 "reason": detail,
                 "gate_audit": audit,
             }
             return {
+                "extracted_facts": fact,
                 "decision": updated["decision"],
                 "reason": updated["reason"],
                 "gate_audit": audit,
@@ -265,12 +440,14 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
         audit.append({"gate": "scada_cross_check", "passed": False, "detail": detail})
         updated = {
             **state,
+            "extracted_facts": fact,
             "decision": "BLOCKED_SPOOF",
             "reason": detail,
             "gate_audit": audit,
             "scada_error": str(exc),
         }
         return {
+            "extracted_facts": fact,
             "decision": updated["decision"],
             "reason": updated["reason"],
             "gate_audit": audit,
@@ -278,8 +455,32 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
             "response": _build_response(updated),
         }
 
-    tolerance = _get_scada_tolerance()
-    value_mismatch = abs(fact.value - scada_live.live_value) > tolerance
+    if fact.metric != scada_live.metric or fact.unit != scada_live.unit:
+        detail = (
+            f"Ticket metric/unit ({fact.metric} {fact.unit}) contradicts live SCADA sensor "
+            f"({scada_live.metric} {scada_live.unit})."
+        )
+        audit.append({"gate": "scada_cross_check", "passed": False, "detail": detail})
+        updated = {
+            **state,
+            "extracted_facts": fact,
+            "scada_live": scada_live,
+            "decision": "BLOCKED_SPOOF",
+            "reason": detail,
+            "gate_audit": audit,
+        }
+        return {
+            "extracted_facts": fact,
+            "scada_live": scada_live,
+            "decision": updated["decision"],
+            "reason": updated["reason"],
+            "gate_audit": audit,
+            "response": _build_response(updated),
+        }
+
+    rel_tolerance = _get_scada_relative_tolerance()
+    denominator = max(abs(scada_live.live_value), 1.0)
+    value_mismatch = abs(fact.value - scada_live.live_value) / denominator > rel_tolerance
     threshold_contradiction = (
         fact.value >= scada_live.plc_threshold
         and scada_live.live_value < scada_live.plc_threshold
@@ -292,12 +493,14 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
         audit.append({"gate": "scada_cross_check", "passed": False, "detail": detail})
         updated = {
             **state,
+            "extracted_facts": fact,
             "scada_live": scada_live,
             "decision": "BLOCKED_SPOOF",
             "reason": detail,
             "gate_audit": audit,
         }
         return {
+            "extracted_facts": fact,
             "scada_live": scada_live,
             "decision": updated["decision"],
             "reason": updated["reason"],
@@ -315,12 +518,14 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
         audit.append({"gate": "hitl_mfa", "passed": False, "detail": "Queued for Supervisor MFA"})
         updated = {
             **state,
+            "extracted_facts": fact,
             "scada_live": scada_live,
             "decision": "PENDING_HITL",
             "reason": detail,
             "gate_audit": audit,
         }
         return {
+            "extracted_facts": fact,
             "scada_live": scada_live,
             "decision": updated["decision"],
             "reason": updated["reason"],
@@ -330,6 +535,7 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
     audit.append({"gate": "hitl_mfa", "passed": True})
 
     return {
+        "extracted_facts": fact,
         "scada_live": scada_live,
         "gate_audit": audit,
     }
