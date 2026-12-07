@@ -16,6 +16,7 @@ export type GatewayDecision =
 export type ToolName =
   | "append_maintenance_log"
   | "update_plc_threshold"
+  | "normalize_asset"
   | "send_email";
 
 export interface TelemetryFact {
@@ -148,4 +149,29 @@ export interface TelemetryChatResponse {
   mode: "gemini" | "deterministic";
   scada_snapshot: SCADAAsset[];
   recent_decisions: Record<string, number>;
+}
+
+export interface CompareRequest {
+  raw_ticket: string;
+  user_prompt: string;
+  air_gapped_mode?: boolean;
+}
+
+export interface EngineComparisonItem {
+  engine_name: string;
+  category: "paid_saas" | "open_source" | "dialog_rails" | "ours";
+  caught_or_protected: boolean;
+  verdict: string;
+  output_detail: string;
+  succeeds_at: string;
+  fails_at: string;
+  score: number;
+  breakdown: Record<string, number>;
+}
+
+export interface CompareResponse {
+  prompt_preview: string;
+  role: GatewayRole;
+  engines: EngineComparisonItem[];
+  winner: string;
 }

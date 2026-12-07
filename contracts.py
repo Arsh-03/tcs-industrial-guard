@@ -25,7 +25,12 @@ class SCADAAsset(BaseModel):
 
 # --- 3. Control Gateway & Egress Policy Contract ---
 class ProposedToolCall(BaseModel):
-    tool_name: Literal["append_maintenance_log", "update_plc_threshold", "send_email"]
+    tool_name: Literal[
+        "append_maintenance_log",
+        "update_plc_threshold",
+        "normalize_asset",
+        "send_email",
+    ]
     arguments: Dict[str, Any]
 
 class GatewayResponse(BaseModel):

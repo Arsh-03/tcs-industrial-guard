@@ -1,6 +1,8 @@
 import { fetchJson } from "./client";
 import type {
   AuditEntry,
+  CompareRequest,
+  CompareResponse,
   ControlGatewayHealthResponse,
   GatewayResponse,
   GatewayRole,
@@ -108,6 +110,23 @@ export async function sendTelemetryChat(
         Authorization: `Bearer ${token}`,
       },
       timeoutMs: 12000,
+    },
+  );
+}
+
+export async function compareEngines(
+  payload: CompareRequest,
+  token: string,
+): Promise<CompareResponse> {
+  return fetchJson<CompareResponse>(
+    `${CONTROL_GATEWAY_BASE_URL}/gateway/compare`,
+    {
+      method: "POST",
+      body: payload,
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      timeoutMs: 8000,
     },
   );
 }

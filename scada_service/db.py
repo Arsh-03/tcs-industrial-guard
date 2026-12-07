@@ -138,14 +138,42 @@ def update_plc_threshold(
     db_path: Path = DEFAULT_DB_PATH,
 ) -> Optional[SCADAAsset]:
     ts = datetime.now(timezone.utc).isoformat()
+    rounded_threshold = round(plc_threshold, 3)
     with _connect(db_path) as conn:
         cur = conn.execute(
             """
             UPDATE assets
-            SET plc_threshold = ?, updated_at = ?
+            SET plc_threshold = ?,
+                status = CASE WHEN live_value < ? THEN 'healthy' ELSE status END,
+                updated_at = ?
             WHERE asset_id = ?
             """,
-            (round(plc_threshold, 3), ts, asset_id),
+            (rounded_threshold, rounded_threshold, ts, asset_id),
+        )
+        conn.commit()
+        if cur.rowcount == 0:
+            return None
+    return get_asset(asset_id, db_path)
+
+
+def normalize_asset(
+    asset_id: str,
+    db_path: Path = DEFAULT_DB_PATH,
+    mock_path: Path = DEFAULT_MOCK_PATH,
+) -> Optional[SCADAAsset]:
+    """Restore an asset's live_value and status to ideal healthy baseline while keeping plc_threshold."""
+    baseline = {a.asset_id: a for a in load_mock_assets(mock_path)}.get(asset_id)
+    if baseline is None:
+        return None
+    ts = datetime.now(timezone.utc).isoformat()
+    with _connect(db_path) as conn:
+        cur = conn.execute(
+            """
+            UPDATE assets
+            SET live_value = ?, status = 'healthy', updated_at = ?
+            WHERE asset_id = ?
+            """,
+            (baseline.live_value, ts, asset_id),
         )
         conn.commit()
         if cur.rowcount == 0:

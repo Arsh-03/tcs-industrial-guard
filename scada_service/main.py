@@ -179,6 +179,17 @@ def inject_fault_by_body(payload: FaultInjectRequest) -> SCADAAsset:
     return _inject_fault_for_asset(payload.asset_id)
 
 
+@app.post("/scada/assets/{asset_id}/normalize", response_model=SCADAAsset)
+def normalize_single_asset(asset_id: str) -> SCADAAsset:
+    normalized = db.normalize_asset(asset_id, _get_db_path(), _get_mock_path())
+    if normalized is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Asset '{asset_id}' not found in baseline mock.json.",
+        )
+    return normalized
+
+
 @app.post("/scada/assets/{asset_id}/reset", response_model=SCADAAsset)
 def reset_single_asset(asset_id: str) -> SCADAAsset:
     restored = db.reset_asset(asset_id, _get_db_path(), _get_mock_path())

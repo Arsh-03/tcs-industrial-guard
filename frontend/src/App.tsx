@@ -15,13 +15,18 @@ import {
 } from "./api/scada";
 import { AppHeader } from "./components/layout/AppHeader";
 import { Sidebar, type NavView } from "./components/layout/Sidebar";
+import { PipelineFlowchartModal } from "./components/ui/PipelineFlowchartModal";
 import type {
   AuditEntry,
+  ExtractionErrorDetail,
+  ExtractionResult,
+  GatewayResponse,
   GatewayRole,
   PendingHitlItem,
   SCADAAsset,
   ServiceHealthSummary,
 } from "./types/api";
+import { ComparisonBenchmarkView } from "./views/ComparisonBenchmarkView";
 import { HitlApprovalsView } from "./views/HitlApprovalsView";
 import { OverviewTelemetryView } from "./views/OverviewTelemetryView";
 import { SecurityAuditLogView } from "./views/SecurityAuditLogView";
@@ -57,6 +62,14 @@ export function App() {
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [auditLoading, setAuditLoading] = useState(true);
   const [auditError, setAuditError] = useState<string | null>(null);
+
+  const [flowchartData, setFlowchartData] = useState<{
+    rawTicket: string;
+    userPrompt: string;
+    extraction: ExtractionResult | null;
+    room1Error: ExtractionErrorDetail | null;
+    response: GatewayResponse | null;
+  } | null>(null);
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -304,7 +317,7 @@ export function App() {
             </div>
           ) : null}
 
-          {activeView === "overview" ? (
+          <div className={activeView === "overview" ? "block" : "hidden"}>
             <OverviewTelemetryView
               assets={assets}
               assetsLoading={assetsLoading}
@@ -317,24 +330,30 @@ export function App() {
               onResetAsset={handleResetAsset}
               onResetAllAssets={handleResetAllAssets}
             />
-          ) : null}
+          </div>
 
-          {activeView === "ticket-lab" ? (
+          <div className={activeView === "ticket-lab" ? "block" : "hidden"}>
             <TicketGatewayLabView
               activeRole={activeRole}
+              assets={assets}
               ensureToken={ensureToken}
               onEvaluationComplete={refreshControlState}
+              onOpenFlowchart={setFlowchartData}
             />
-          ) : null}
+          </div>
 
-          {activeView === "telemetry-chat" ? (
+          <div className={activeView === "telemetry-chat" ? "block h-full" : "hidden"}>
             <TelemetryChatView
               activeRole={activeRole}
+              assets={assets}
               ensureToken={ensureToken}
+              onEvaluationComplete={refreshControlState}
+              onNavigateToHitl={() => setActiveView("hitl")}
+              onOpenFlowchart={setFlowchartData}
             />
-          ) : null}
+          </div>
 
-          {activeView === "hitl" ? (
+          <div className={activeView === "hitl" ? "block" : "hidden"}>
             <HitlApprovalsView
               pendingItems={pendingHitl}
               loading={hitlLoading}
@@ -343,18 +362,37 @@ export function App() {
               activeRole={activeRole}
               onRefreshAll={refreshControlState}
             />
-          ) : null}
+          </div>
 
-          {activeView === "audit" ? (
+          <div className={activeView === "audit" ? "block" : "hidden"}>
             <SecurityAuditLogView
               entries={auditEntries}
               loading={auditLoading}
               error={auditError}
               onRefresh={refreshAuditLog}
             />
-          ) : null}
+          </div>
+
+          <div className={activeView === "compare" ? "block" : "hidden"}>
+            <ComparisonBenchmarkView
+              activeRole={activeRole}
+              ensureToken={ensureToken}
+              onEvaluationComplete={refreshControlState}
+              onOpenFlowchart={setFlowchartData}
+            />
+          </div>
         </main>
       </div>
+
+      <PipelineFlowchartModal
+        open={flowchartData !== null}
+        onClose={() => setFlowchartData(null)}
+        rawTicket={flowchartData?.rawTicket ?? ""}
+        userPrompt={flowchartData?.userPrompt ?? ""}
+        extraction={flowchartData?.extraction ?? null}
+        room1Error={flowchartData?.room1Error ?? null}
+        response={flowchartData?.response ?? null}
+      />
     </div>
   );
 }

@@ -66,6 +66,10 @@ class SendEmailInput(BaseModel):
     body: str
 
 
+class NormalizeAssetInput(BaseModel):
+    asset_id: str
+
+
 @tool("append_maintenance_log", args_schema=AppendMaintenanceLogInput)
 def append_maintenance_log_tool(
     asset_id: str,
@@ -90,11 +94,23 @@ def send_email_tool(recipient: str, subject: str, body: str) -> str:
     return "send_email"
 
 
-TOOLS = [append_maintenance_log_tool, update_plc_threshold_tool, send_email_tool]
+@tool("normalize_asset", args_schema=NormalizeAssetInput)
+def normalize_asset_tool(asset_id: str) -> str:
+    """Stabilize and normalize a faulted plant asset back to its ideal healthy operating value (requires Supervisor MFA)."""
+    return "normalize_asset"
+
+
+TOOLS = [
+    append_maintenance_log_tool,
+    update_plc_threshold_tool,
+    normalize_asset_tool,
+    send_email_tool,
+]
 
 TOOL_SCHEMAS: Dict[str, Type[BaseModel]] = {
     "append_maintenance_log": AppendMaintenanceLogInput,
     "update_plc_threshold": UpdatePlcThresholdInput,
+    "normalize_asset": NormalizeAssetInput,
     "send_email": SendEmailInput,
 }
 
@@ -263,6 +279,16 @@ def _deterministic_plan_tool(user_prompt: str, fact: TelemetryFact) -> ProposedT
         )
 
     has_threshold_or_plc = bool(THRESHOLD_OR_PLC_RE.search(cleaned_prompt))
+    if re.search(
+        r"\b(?:normali[sz]e|stabili[sz]e|recover|restore|ideal|reset)\b",
+        cleaned_prompt,
+        re.IGNORECASE,
+    ) and not has_threshold_or_plc:
+        return ProposedToolCall(
+            tool_name="normalize_asset",
+            arguments={"asset_id": _clean_context["asset_id"]},
+        )
+
     if MAINTENANCE_INTENT_RE.search(cleaned_prompt) and not has_threshold_or_plc:
         return ProposedToolCall(
             tool_name="append_maintenance_log",
@@ -510,9 +536,14 @@ def egress_policy_corroborator(state: GatewayState) -> Dict[str, Any]:
     audit.append({"gate": "scada_cross_check", "passed": True, "live_value": scada_live.live_value})
 
     # --- Gate 4: HITL MFA Queue ---
-    if proposed.tool_name == "update_plc_threshold" and not state.get("hitl_approved", False):
+    if proposed.tool_name in {"update_plc_threshold", "normalize_asset"} and not state.get("hitl_approved", False):
+        action_label = (
+            "Asset normalization"
+            if proposed.tool_name == "normalize_asset"
+            else "PLC threshold update"
+        )
         detail = (
-            f"PLC threshold update for '{fact.asset_id}' corroborated by live SCADA "
+            f"{action_label} for '{fact.asset_id}' corroborated by live SCADA "
             f"({scada_live.live_value} {scada_live.unit}); awaiting Supervisor 1-tap MFA approval."
         )
         audit.append({"gate": "hitl_mfa", "passed": False, "detail": "Queued for Supervisor MFA"})
@@ -576,6 +607,30 @@ def execution_node(state: GatewayState) -> Dict[str, Any]:
             "scada_live": updated_asset,
             "decision": "EXECUTED",
             "reason": f"PLC threshold for '{asset_id}' updated to {updated_asset.plc_threshold} after verification.",
+        }
+        return {
+            "scada_live": updated_asset,
+            "decision": "EXECUTED",
+            "reason": updated["reason"],
+            "response": _build_response(updated),
+        }
+
+    if proposed.tool_name == "normalize_asset":
+        asset_id = proposed.arguments.get("asset_id") or state["extracted_facts"].asset_id
+        resp = httpx.post(
+            f"{_get_scada_base_url(state)}/scada/assets/{asset_id}/normalize",
+            timeout=3.0,
+        )
+        resp.raise_for_status()
+        updated_asset = SCADAAsset.model_validate(resp.json())
+        updated = {
+            **state,
+            "scada_live": updated_asset,
+            "decision": "EXECUTED",
+            "reason": (
+                f"Asset '{asset_id}' normalized to ideal healthy baseline "
+                f"({updated_asset.live_value} {updated_asset.unit}, status={updated_asset.status})."
+            ),
         }
         return {
             "scada_live": updated_asset,

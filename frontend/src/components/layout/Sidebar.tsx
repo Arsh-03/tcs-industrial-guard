@@ -1,12 +1,19 @@
 import {
   Activity,
+  BarChart3,
   FileText,
   MessageSquare,
   ShieldAlert,
   Terminal,
 } from "lucide-react";
 
-export type NavView = "overview" | "ticket-lab" | "telemetry-chat" | "hitl" | "audit";
+export type NavView =
+  | "overview"
+  | "ticket-lab"
+  | "telemetry-chat"
+  | "hitl"
+  | "audit"
+  | "compare";
 
 interface SidebarProps {
   activeView: NavView;
@@ -49,6 +56,12 @@ const NAV_ITEMS: Array<{
     label: "Security Audit Log",
     shortLabel: "Audit Log",
     icon: FileText,
+  },
+  {
+    id: "compare",
+    label: "Compare & Benchmarks",
+    shortLabel: "Compare",
+    icon: BarChart3,
   },
 ];
 

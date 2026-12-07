@@ -23,7 +23,7 @@ try {
     $Procs += Start-Process -FilePath $Uvicorn -ArgumentList "control_gateway.main:app --host 0.0.0.0 --port 8000" -WorkingDirectory $RootDir -PassThru -NoNewWindow
 
     Write-Host "Starting Member 4: React RBAC Dashboard (port 5173)..."
-    $Procs += Start-Process -FilePath "npm" -ArgumentList "--prefix `"$RootDir\frontend`" run dev" -WorkingDirectory $RootDir -PassThru -NoNewWindow
+    $Procs += Start-Process -FilePath "cmd.exe" -ArgumentList "/c npm --prefix `"$RootDir\frontend`" run dev" -WorkingDirectory $RootDir -PassThru -NoNewWindow
 
     Write-Host ""
     Write-Host "All services launched:"
@@ -42,7 +42,7 @@ finally {
     Write-Host "Stopping Industrial Guard services..."
     foreach ($p in $Procs) {
         if ($p -and -not $p.HasExited) {
-            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            cmd.exe /c "taskkill /PID $($p.Id) /T /F >nul 2>&1"
         }
     }
 }
