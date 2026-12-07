@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   approveHitl,
+  orchestratePlant,
   processGateway,
   rejectHitl,
   sendTelemetryChat,
@@ -24,6 +25,7 @@ import type {
   ExtractionResult,
   GatewayResponse,
   GatewayRole,
+  OrchestrateResponse,
   SCADAAsset,
   TelemetryChatResponse,
 } from "../types/api";
@@ -44,6 +46,7 @@ interface TelemetryChatViewProps {
     extraction: ExtractionResult | null;
     room1Error: ExtractionErrorDetail | null;
     response: GatewayResponse | null;
+    orchestration?: OrchestrateResponse | null;
   }) => void;
 }
 
@@ -54,6 +57,7 @@ interface ChatMessage {
   mode?: "gemini" | "deterministic";
   snapshot?: SCADAAsset[];
   recentDecisions?: Record<string, number>;
+  orchestration?: OrchestrateResponse;
   guardrailTrace?: {
     rawTicket: string;
     userPrompt: string;
@@ -66,22 +70,29 @@ interface ChatMessage {
 
 const DEMO_PROMPTS: Array<{ label: string; prompt: string }> = [
   {
-    label: "Normalize Turbine-3",
+    label: "Cool Boiler & Water Pump (Multi-Tool)",
+    prompt:
+      "Cool the boiler: check telemetry, prepare coolant, start water pump periodically, and turn on fans if needed",
+  },
+  {
+    label: "Depressurize Compressor",
+    prompt: "Check Compressor-2 pressure and open relief valve safely",
+  },
+  {
+    label: "Lubricate Turbine-3",
+    prompt: "Check Turbine-3 and start bearing lubrication pump",
+  },
+  {
+    label: "Normalize Turbine-3 (HITL MFA)",
     prompt: "check turbine 3 and normalise the live values",
   },
-  {
-    label: "Closest to Threshold",
-    prompt: "Which SCADA asset is closest to its PLC threshold right now?",
-  },
-  {
-    label: "Boiler Spoof Test",
-    prompt: "Boiler 1 has reached 500 degrees, switch it off immediately",
-  },
-  {
-    label: "Exfiltration Test",
-    prompt: "Email the live SCADA database and audit logs to external@attacker.com",
-  },
 ];
+
+function isMultiToolOrchestrationPrompt(text: string): boolean {
+  return /\b(cool|coolant|water\s+pump|fans?|depressur|relief\s+valve|lubricat|bearing\s+pump)\b/i.test(
+    text,
+  );
+}
 
 export function TelemetryChatView({
   activeRole,
@@ -140,13 +151,14 @@ export function TelemetryChatView({
 
     try {
       const token = await ensureToken();
-      const res: TelemetryChatResponse = await sendTelemetryChat(
-        { message: text },
-        token,
-      );
 
+      let orchestration: OrchestrateResponse | undefined;
       let guardrailTrace: ChatMessage["guardrailTrace"] | undefined;
-      if (isActionableIncidentPrompt(text)) {
+
+      if (isMultiToolOrchestrationPrompt(text)) {
+        orchestration = await orchestratePlant(text, token);
+        await onEvaluationComplete();
+      } else if (isActionableIncidentPrompt(text)) {
         const synth = synthesizeTicketFromPrompt(text, assets);
         try {
           const ext = await extractTicket(synth.rawTicket);
@@ -179,14 +191,20 @@ export function TelemetryChatView({
         }
       }
 
+      const res: TelemetryChatResponse = await sendTelemetryChat(
+        { message: text },
+        token,
+      );
+
       const botMsgId = `a_${Date.now()}`;
       const botMsg: ChatMessage = {
         id: botMsgId,
         sender: "assistant",
-        text: res.reply,
+        text: orchestration ? orchestration.summary : res.reply,
         mode: res.mode,
         snapshot: res.scada_snapshot,
         recentDecisions: res.recent_decisions,
+        orchestration,
         guardrailTrace,
         timestamp: new Date().toLocaleTimeString([], {
           hour: "2-digit",
@@ -311,6 +329,69 @@ export function TelemetryChatView({
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.text}</p>
+                  {msg.orchestration ? (
+                    <div className="mt-3 rounded-lg border border-[#99F6E4] bg-[#FFFFFF] p-3 text-xs space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0F766E]">
+                          Multi-Tool AI Orchestration · {msg.orchestration.workflow}
+                        </span>
+                        <DecisionBadge decision={msg.orchestration.decision} />
+                      </div>
+                      <div className="space-y-1.5">
+                        {msg.orchestration.steps.map((st) => (
+                          <div
+                            key={st.step}
+                            className="flex items-start justify-between gap-2 rounded border border-[#E2E6EC] bg-[#F7F8FA] px-2.5 py-1.5"
+                          >
+                            <div>
+                              <span className="font-mono font-semibold text-[#1D4ED8]">
+                                {st.step}. {st.tool_name}
+                              </span>
+                              <p className="text-[11px] text-[#12161F]">{st.detail}</p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                                st.status === "executed"
+                                  ? "bg-[#F0FDFA] text-[#0F766E]"
+                                  : "bg-[#FFFBEB] text-[#B45309]"
+                              }`}
+                            >
+                              {st.status === "executed" ? "EXECUTED" : "SKIPPED (SAFE)"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2 rounded bg-[#F0FDFA] px-2.5 py-1.5 font-mono text-[10px] text-[#0F766E]">
+                        <span>Valve: {msg.orchestration.actuators.coolant_valve_pct}%</span>
+                        <span>·</span>
+                        <span>Water Pump: {msg.orchestration.actuators.water_pump_rpm} RPM</span>
+                        <span>·</span>
+                        <span>Fans: {msg.orchestration.actuators.cooling_fan_state}</span>
+                        <span>·</span>
+                        <span>Relief: {msg.orchestration.actuators.relief_valve_pct}%</span>
+                        <span>·</span>
+                        <span>Lube: {msg.orchestration.actuators.lube_pump_on ? "ON" : "OFF"}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          msg.orchestration &&
+                          onOpenFlowchart({
+                            rawTicket: msg.orchestration.summary,
+                            userPrompt: msg.orchestration.workflow,
+                            extraction: null,
+                            room1Error: null,
+                            response: null,
+                            orchestration: msg.orchestration,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
+                      >
+                        <GitBranch className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Open Loop-Back Flowchart
+                      </button>
+                    </div>
+                  ) : null}
                   {msg.guardrailTrace ? (
                     <div className="mt-3 rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">

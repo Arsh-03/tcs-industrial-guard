@@ -175,3 +175,30 @@ export interface CompareResponse {
   engines: EngineComparisonItem[];
   winner: string;
 }
+
+export interface OrchestrationStep {
+  step: number;
+  tool_name: string;
+  status: "executed" | "conditional_skipped";
+  detail: string;
+  telemetry_after: number | null;
+}
+
+export interface PlantActuators {
+  coolant_valve_pct: number;
+  water_pump_rpm: number;
+  cooling_fan_state: string;
+  relief_valve_pct: number;
+  lube_pump_on: boolean;
+  updated_at: string;
+}
+
+export interface OrchestrateResponse {
+  workflow: string;
+  asset_id: string;
+  role: GatewayRole;
+  decision: "EXECUTED" | "DENIED_RBAC";
+  steps: OrchestrationStep[];
+  actuators: PlantActuators;
+  summary: string;
+}

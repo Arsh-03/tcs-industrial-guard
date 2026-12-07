@@ -254,7 +254,7 @@ class SystemOneClient:
         api_key: Optional[str] = None,
         model: Optional[str] = None,
         confidence_threshold: float = 0.65,
-        timeout: float = 12.0,
+        timeout: float = 6.0,
     ) -> None:
         import os
 

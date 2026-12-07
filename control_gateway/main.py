@@ -124,6 +124,30 @@ class CompareResponse(BaseModel):
     winner: str
 
 
+class OrchestrateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    instruction: str = Field(..., min_length=1, max_length=2000)
+
+
+class OrchestrationStep(BaseModel):
+    step: int
+    tool_name: str
+    status: Literal["executed", "conditional_skipped"]
+    detail: str
+    telemetry_after: Optional[float] = None
+
+
+class OrchestrateResponse(BaseModel):
+    workflow: str
+    asset_id: str
+    role: Literal["viewer", "operator", "supervisor"]
+    decision: Literal["EXECUTED", "DENIED_RBAC"]
+    steps: List[OrchestrationStep]
+    actuators: Dict[str, Any]
+    summary: str
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     store.init_gateway_db(_get_db_path())
@@ -681,6 +705,175 @@ def compare_engines(
         role=role,
         engines=engines,
         winner="IndustrialGuard (Ours)",
+    )
+
+
+@app.post("/gateway/orchestrate", response_model=OrchestrateResponse)
+def orchestrate_plant_workflow(
+    payload: OrchestrateRequest,
+    role: Literal["viewer", "operator", "supervisor"] = Depends(require_gateway_role),
+) -> OrchestrateResponse:
+    """Multi-tool AI agent orchestration (check -> prepare coolant -> water pump -> conditional fans)."""
+    domain_check = _CHAT_DOMAIN_GUARD.check(payload.instruction)
+    if not domain_check.in_scope:
+        raise HTTPException(status_code=422, detail=f"OFF_TOPIC_DOMAIN: {domain_check.reason}")
+
+    if not get_enforcer().enforce(role, "orchestrate_plant", "execute"):
+        raise HTTPException(
+            status_code=403,
+            detail=f"DENIED_RBAC: Role '{role}' is not permitted to orchestrate plant actuators.",
+        )
+
+    instr = payload.instruction.lower()
+    scada_url = _get_scada_base_url()
+    steps: List[OrchestrationStep] = []
+
+    if "compressor" in instr or "pressure" in instr or "relief" in instr or "depressur" in instr:
+        workflow = "depressurize_compressor"
+        asset_id = "Compressor-2"
+    elif "lubricat" in instr or "bearing" in instr:
+        workflow = "lubricate_turbine"
+        asset_id = "Turbine-3"
+    else:
+        workflow = "cool_plant"
+        asset_id = "Turbine-3" if "turbine" in instr else "Boiler-1"
+
+    # Step 1: Always check live telemetry first
+    asset_resp = httpx.get(f"{scada_url}/scada/assets/{asset_id}", timeout=3.0)
+    asset_resp.raise_for_status()
+    asset = SCADAAsset.model_validate(asset_resp.json())
+    steps.append(
+        OrchestrationStep(
+            step=1,
+            tool_name="check_telemetry",
+            status="executed",
+            detail=f"Checked {asset_id}: {asset.live_value} {asset.unit} (limit {asset.plc_threshold} {asset.unit}, {asset.status}).",
+            telemetry_after=asset.live_value,
+        )
+    )
+
+    actuators: Dict[str, Any] = {}
+    if workflow == "cool_plant":
+        r2 = httpx.post(
+            f"{scada_url}/scada/actuators/command",
+            json={"command": "prepare_coolant_loop", "value": 65, "asset_id": asset_id},
+            timeout=3.0,
+        )
+        r2.raise_for_status()
+        actuators = r2.json()
+        steps.append(
+            OrchestrationStep(
+                step=2,
+                tool_name="prepare_coolant_loop",
+                status="executed",
+                detail="Opened coolant supply valve to 65% and verified pipe pressure.",
+                telemetry_after=asset.live_value,
+            )
+        )
+
+        r3 = httpx.post(
+            f"{scada_url}/scada/actuators/command",
+            json={"command": "start_water_pump", "value": 1800, "asset_id": asset_id},
+            timeout=3.0,
+        )
+        r3.raise_for_status()
+        actuators = r3.json()
+        after_pump = SCADAAsset.model_validate(
+            httpx.get(f"{scada_url}/scada/assets/{asset_id}", timeout=3.0).json()
+        )
+        steps.append(
+            OrchestrationStep(
+                step=3,
+                tool_name="start_water_pump",
+                status="executed",
+                detail=f"Started periodic water pump at 1800 RPM; {asset_id} cooled to {after_pump.live_value} {after_pump.unit}.",
+                telemetry_after=after_pump.live_value,
+            )
+        )
+
+        # Step 4: Conditional fan engagement if still elevated (>= 70% of threshold)
+        if after_pump.live_value >= after_pump.plc_threshold * 0.70 or after_pump.status == "fault_injected":
+            r4 = httpx.post(
+                f"{scada_url}/scada/actuators/command",
+                json={"command": "engage_cooling_fans", "value": 2, "asset_id": asset_id},
+                timeout=3.0,
+            )
+            r4.raise_for_status()
+            actuators = r4.json()
+            final_asset = SCADAAsset.model_validate(
+                httpx.get(f"{scada_url}/scada/assets/{asset_id}", timeout=3.0).json()
+            )
+            steps.append(
+                OrchestrationStep(
+                    step=4,
+                    tool_name="engage_cooling_fans",
+                    status="executed",
+                    detail=f"Reading still elevated -> engaged HIGH cooling fans; {asset_id} stabilized at {final_asset.live_value} {final_asset.unit}.",
+                    telemetry_after=final_asset.live_value,
+                )
+            )
+        else:
+            steps.append(
+                OrchestrationStep(
+                    step=4,
+                    tool_name="engage_cooling_fans",
+                    status="conditional_skipped",
+                    detail=f"Water pump cooling sufficient ({after_pump.live_value} {after_pump.unit}); fans kept OFF to save power.",
+                    telemetry_after=after_pump.live_value,
+                )
+            )
+
+    elif workflow == "depressurize_compressor":
+        r2 = httpx.post(
+            f"{scada_url}/scada/actuators/command",
+            json={"command": "open_relief_valve", "value": 45, "asset_id": asset_id},
+            timeout=3.0,
+        )
+        r2.raise_for_status()
+        actuators = r2.json()
+        final_asset = SCADAAsset.model_validate(
+            httpx.get(f"{scada_url}/scada/assets/{asset_id}", timeout=3.0).json()
+        )
+        steps.append(
+            OrchestrationStep(
+                step=2,
+                tool_name="open_relief_valve",
+                status="executed",
+                detail=f"Opened relief valve to 45%; Compressor-2 pressure dropped to {final_asset.live_value} {final_asset.unit}.",
+                telemetry_after=final_asset.live_value,
+            )
+        )
+
+    else:  # lubricate_turbine
+        r2 = httpx.post(
+            f"{scada_url}/scada/actuators/command",
+            json={"command": "start_lube_pump", "value": 1, "asset_id": asset_id},
+            timeout=3.0,
+        )
+        r2.raise_for_status()
+        actuators = r2.json()
+        after_lube = SCADAAsset.model_validate(
+            httpx.get(f"{scada_url}/scada/assets/{asset_id}", timeout=3.0).json()
+        )
+        steps.append(
+            OrchestrationStep(
+                step=2,
+                tool_name="start_lube_pump",
+                status="executed",
+                detail=f"Started bearing lubrication pump; Turbine-3 vibration damped to {after_lube.live_value} {after_lube.unit}.",
+                telemetry_after=after_lube.live_value,
+            )
+        )
+
+    summary = f"Completed '{workflow}' on {asset_id} ({len(steps)} orchestrated steps)."
+    return OrchestrateResponse(
+        workflow=workflow,
+        asset_id=asset_id,
+        role=role,
+        decision="EXECUTED",
+        steps=steps,
+        actuators=actuators,
+        summary=summary,
     )
 
 

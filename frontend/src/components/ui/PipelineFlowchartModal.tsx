@@ -18,6 +18,7 @@ import type {
   ExtractionErrorDetail,
   ExtractionResult,
   GatewayResponse,
+  OrchestrateResponse,
 } from "../../types/api";
 import { DecisionBadge } from "./DecisionBadge";
 
@@ -29,6 +30,7 @@ interface PipelineFlowchartModalProps {
   extraction: ExtractionResult | null;
   room1Error: ExtractionErrorDetail | null;
   response: GatewayResponse | null;
+  orchestration?: OrchestrateResponse | null;
 }
 
 type NodeStatus =
@@ -389,6 +391,7 @@ export function PipelineFlowchartModal({
   extraction,
   room1Error,
   response,
+  orchestration,
 }: PipelineFlowchartModalProps) {
   const nodes = buildGraphNodes(rawTicket, userPrompt, extraction, room1Error, response);
   const [activeStep, setActiveStep] = useState(0);
@@ -637,6 +640,41 @@ export function PipelineFlowchartModal({
               {nodes[6] ? renderNodeCard(nodes[6], 6) : null}
             </div>
           </div>
+
+          {orchestration ? (
+            <div className="mt-4 rounded-2xl border-2 border-dashed border-[#0F766E]/40 bg-[#F0FDFA]/60 p-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0F766E]">
+                  Multi-Tool Loop-Back Execution · {orchestration.workflow}
+                </span>
+                <span className="font-mono text-[10px] text-[#0F766E]">
+                  {orchestration.steps.length} sequential steps
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {orchestration.steps.map((st) => (
+                  <div
+                    key={st.step}
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      st.status === "executed"
+                        ? "border-[#99F6E4] bg-[#FFFFFF]"
+                        : "border-[#FDE68A] bg-[#FFFBEB]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] font-semibold text-[#1D4ED8]">
+                        {st.step}. {st.tool_name}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[#0F766E]">
+                        {st.status === "executed" ? "RUN" : "SKIP"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#12161F]">{st.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {/* Live Node Inspector Strip */}
           <AnimatePresence mode="wait">

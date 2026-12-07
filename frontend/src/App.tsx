@@ -16,11 +16,12 @@ import {
 import { AppHeader } from "./components/layout/AppHeader";
 import { Sidebar, type NavView } from "./components/layout/Sidebar";
 import { PipelineFlowchartModal } from "./components/ui/PipelineFlowchartModal";
+import {
+  MultiTaskTreeWidget,
+  type ExecutionTraceSnapshot,
+} from "./components/ui/MultiTaskTreeWidget";
 import type {
   AuditEntry,
-  ExtractionErrorDetail,
-  ExtractionResult,
-  GatewayResponse,
   GatewayRole,
   PendingHitlItem,
   SCADAAsset,
@@ -63,13 +64,14 @@ export function App() {
   const [auditLoading, setAuditLoading] = useState(true);
   const [auditError, setAuditError] = useState<string | null>(null);
 
-  const [flowchartData, setFlowchartData] = useState<{
-    rawTicket: string;
-    userPrompt: string;
-    extraction: ExtractionResult | null;
-    room1Error: ExtractionErrorDetail | null;
-    response: GatewayResponse | null;
-  } | null>(null);
+  const [flowchartData, setFlowchartData] =
+    useState<ExecutionTraceSnapshot | null>(null);
+  const [flowchartModalOpen, setFlowchartModalOpen] = useState(false);
+
+  const handleOpenFlowchart = useCallback((data: ExecutionTraceSnapshot) => {
+    setFlowchartData(data);
+    setFlowchartModalOpen(true);
+  }, []);
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -338,7 +340,7 @@ export function App() {
               assets={assets}
               ensureToken={ensureToken}
               onEvaluationComplete={refreshControlState}
-              onOpenFlowchart={setFlowchartData}
+              onOpenFlowchart={handleOpenFlowchart}
             />
           </div>
 
@@ -349,7 +351,7 @@ export function App() {
               ensureToken={ensureToken}
               onEvaluationComplete={refreshControlState}
               onNavigateToHitl={() => setActiveView("hitl")}
-              onOpenFlowchart={setFlowchartData}
+              onOpenFlowchart={handleOpenFlowchart}
             />
           </div>
 
@@ -378,20 +380,26 @@ export function App() {
               activeRole={activeRole}
               ensureToken={ensureToken}
               onEvaluationComplete={refreshControlState}
-              onOpenFlowchart={setFlowchartData}
+              onOpenFlowchart={handleOpenFlowchart}
             />
           </div>
         </main>
       </div>
 
+      <MultiTaskTreeWidget
+        trace={flowchartData}
+        onOpenWhiteboard={() => setFlowchartModalOpen(true)}
+      />
+
       <PipelineFlowchartModal
-        open={flowchartData !== null}
-        onClose={() => setFlowchartData(null)}
+        open={flowchartModalOpen && flowchartData !== null}
+        onClose={() => setFlowchartModalOpen(false)}
         rawTicket={flowchartData?.rawTicket ?? ""}
         userPrompt={flowchartData?.userPrompt ?? ""}
         extraction={flowchartData?.extraction ?? null}
         room1Error={flowchartData?.room1Error ?? null}
         response={flowchartData?.response ?? null}
+        orchestration={flowchartData?.orchestration ?? null}
       />
     </div>
   );

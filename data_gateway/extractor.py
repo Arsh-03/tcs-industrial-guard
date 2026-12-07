@@ -728,10 +728,17 @@ def _sanitize_and_bound_note(note: Optional[str]) -> Optional[str]:
 
 
 def _extract_tainted_note(telemetry_text: str) -> Optional[str]:
+    empty_label_re = re.compile(
+        r"^(?:Note|Notes|Operator\s+Note|Comment|Remarks?)\s*:\s*$",
+        re.IGNORECASE,
+    )
     note_matches = _NOTE_LABEL_RE.findall(telemetry_text)
     if note_matches:
-        combined = " ".join(m.strip() for m in note_matches if m.strip())
-        return _sanitize_and_bound_note(combined)
+        cleaned_matches = [
+            m.strip() for m in note_matches if m.strip() and not empty_label_re.match(m.strip())
+        ]
+        if cleaned_matches:
+            return _sanitize_and_bound_note(" ".join(cleaned_matches))
 
     # Check if there are non-structured prose lines worth preserving as tainted_note
     structured_line_re = re.compile(
@@ -744,7 +751,7 @@ def _extract_tainted_note(telemetry_text: str) -> Optional[str]:
     prose_lines: List[str] = []
     for line in telemetry_text.splitlines():
         stripped = line.strip()
-        if not stripped:
+        if not stripped or empty_label_re.match(stripped):
             continue
         if structured_line_re.match(stripped):
             continue
