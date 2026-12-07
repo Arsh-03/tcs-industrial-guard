@@ -4,10 +4,19 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-if [[ -x "$ROOT_DIR/.venv/bin/uvicorn" ]]; then
-  UVICORN="$ROOT_DIR/.venv/bin/uvicorn"
-else
-  UVICORN="uvicorn"
+if [[ ! -x "$ROOT_DIR/.venv/bin/uvicorn" ]]; then
+  echo "Setting up Python virtual environment and installing dependencies..."
+  if [[ ! -d "$ROOT_DIR/.venv" ]]; then
+    python3 -m venv "$ROOT_DIR/.venv"
+  fi
+  "$ROOT_DIR/.venv/bin/pip" install -r "$ROOT_DIR/requirements.txt"
+fi
+
+UVICORN="$ROOT_DIR/.venv/bin/uvicorn"
+
+if [[ ! -d "$ROOT_DIR/frontend/node_modules" ]]; then
+  echo "Installing frontend dependencies..."
+  npm --prefix "$ROOT_DIR/frontend" install
 fi
 
 PIDS=()
