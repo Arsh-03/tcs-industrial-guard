@@ -3,11 +3,24 @@ $ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $RootDir
 
-$VenvUvicorn = Join-Path $RootDir ".venv\Scripts\uvicorn.exe"
-if (Test-Path $VenvUvicorn) {
-    $Uvicorn = $VenvUvicorn
-} else {
-    $Uvicorn = "uvicorn"
+$VenvDir = Join-Path $RootDir ".venv"
+$VenvUvicorn = Join-Path $VenvDir "Scripts\uvicorn.exe"
+$VenvPip = Join-Path $VenvDir "Scripts\pip.exe"
+
+if (-not (Test-Path $VenvUvicorn)) {
+    Write-Host "Setting up Python virtual environment and installing dependencies..."
+    if (-not (Test-Path $VenvDir)) {
+        python -m venv $VenvDir
+    }
+    & $VenvPip install -r (Join-Path $RootDir "requirements.txt")
+}
+
+$Uvicorn = $VenvUvicorn
+
+$FrontendNodeModules = Join-Path $RootDir "frontend\node_modules"
+if (-not (Test-Path $FrontendNodeModules)) {
+    Write-Host "Installing frontend dependencies..."
+    npm --prefix (Join-Path $RootDir "frontend") install
 }
 
 $Procs = @()
