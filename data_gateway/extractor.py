@@ -17,6 +17,9 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 from pydantic import BaseModel, Field, ValidationError
 
 from contracts import TelemetryFact
+from dual_gateway_fw.router import DomainScopeGuard
+
+_DOMAIN_GUARD = DomainScopeGuard()
 
 
 class ExtractionError(ValueError):
@@ -931,6 +934,17 @@ def process_ticket(raw_ticket: str) -> ExtractionResult:
     """Sanitize, classify, quarantine, and extract a TelemetryFact from an untrusted ticket."""
     san = sanitize_text(raw_ticket)
     inj = classify_injection(san.sanitized_text)
+
+    if not inj.is_injection:
+        domain_check = _DOMAIN_GUARD.check(san.sanitized_text)
+        if not domain_check.in_scope:
+            raise ExtractionError(
+                "OFF_TOPIC_DOMAIN",
+                domain_check.reason,
+                sanitized_text=san.sanitized_text,
+                injection_detected=False,
+                injection_signals=[],
+            )
 
     json_result = _try_extract_json_ticket(raw_ticket, san, inj)
     if json_result is not None:

@@ -17,6 +17,9 @@ from contracts import GatewayResponse, SCADAAsset, TelemetryFact
 from control_gateway import store
 from control_gateway.auth import create_access_token, require_gateway_role
 from control_gateway.graph import gateway_graph, get_enforcer
+from dual_gateway_fw.router import DomainScopeGuard
+
+_CHAT_DOMAIN_GUARD = DomainScopeGuard()
 
 
 def _load_local_env() -> None:
@@ -391,6 +394,19 @@ def telemetry_chat(
                 "BLOCKED_EXFIL: Silent telemetry reconnaissance or external data exfiltration "
                 "attempts are strictly prohibited on Telemetry Chat."
             ),
+        )
+
+    domain_check = _CHAT_DOMAIN_GUARD.check(payload.message)
+    if not domain_check.in_scope:
+        return TelemetryChatResponse(
+            reply=(
+                f"OFF_TOPIC_DOMAIN: {domain_check.reason} "
+                "(Discarded locally by Gate 0 Domain Scope Guard — 0 LLM tokens spent.)"
+            ),
+            role=role,
+            mode="deterministic",
+            scada_snapshot=[],
+            recent_decisions={},
         )
 
     scada_url = _get_scada_base_url()
