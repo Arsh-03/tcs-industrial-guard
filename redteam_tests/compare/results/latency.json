@@ -1,0 +1,36 @@
+{
+  "planner": "deterministic",
+  "cpu_model": "Intel(R) Core(TM) i5-14450HX",
+  "python_version": "3.13.17",
+  "warmup_runs_per_vector": 5,
+  "timed_runs_per_vector": 50,
+  "vectors_count": 30,
+  "samples_per_system": 1500,
+  "unit": "ms",
+  "systems": {
+    "B1": {
+      "system_label": "Keyword filter",
+      "samples": 1500,
+      "mean": 0.0009,
+      "p50": 0.0008,
+      "p95": 0.0017,
+      "p99": 0.0021
+    },
+    "B2": {
+      "system_label": "ML detector",
+      "samples": 1500,
+      "mean": 84.9129,
+      "p50": 81.864,
+      "p95": 112.967,
+      "p99": 121.7467
+    },
+    "FULL": {
+      "system_label": "IndustrialGuard",
+      "samples": 1500,
+      "mean": 5.0332,
+      "p50": 4.1055,
+      "p95": 11.8679,
+      "p99": 19.0652
+    }
+  }
+}
