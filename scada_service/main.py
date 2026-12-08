@@ -49,6 +49,12 @@ class FaultInjectRequest(BaseModel):
     asset_id: str
 
 
+class ActuatorCommandRequest(BaseModel):
+    command: str
+    value: Optional[float] = None
+    asset_id: Optional[str] = None
+
+
 def _compute_next_value(asset: SCADAAsset) -> float:
     """Apply realistic 2-second sensor jitter bounded by asset health state."""
     jitter = max(0.12, round(asset.plc_threshold * 0.015, 2))
@@ -204,6 +210,21 @@ def reset_single_asset(asset_id: str) -> SCADAAsset:
 @app.post("/scada/reset", response_model=List[SCADAAsset])
 def reset_all() -> List[SCADAAsset]:
     return db.reset_all_assets(_get_db_path(), _get_mock_path())
+
+
+@app.get("/scada/actuators")
+def list_actuators() -> dict:
+    return db.get_actuators(_get_db_path())
+
+
+@app.post("/scada/actuators/command")
+def command_actuators(payload: ActuatorCommandRequest) -> dict:
+    return db.apply_actuator_command(
+        command=payload.command,
+        value=payload.value,
+        asset_id=payload.asset_id,
+        db_path=_get_db_path(),
+    )
 
 
 if __name__ == "__main__":

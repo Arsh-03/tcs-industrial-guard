@@ -20,6 +20,9 @@ from pydantic import BaseModel, Field
 
 from contracts import GatewayResponse, ProposedToolCall, SCADAAsset, TelemetryFact
 from control_gateway import store
+from dual_gateway_fw.router import IntentProbabilityRouter, SystemOneClient
+
+_PROBABILITY_ROUTER = IntentProbabilityRouter()
 
 logger = logging.getLogger(__name__)
 
@@ -310,6 +313,14 @@ def _deterministic_plan_tool(user_prompt: str, fact: TelemetryFact) -> ProposedT
             },
         )
 
+    # Sovereign offline probability-matrix router fallback (KEV/Qwen-style fast routing)
+    routed_intent, _ = _PROBABILITY_ROUTER.route(cleaned_prompt)
+    if routed_intent == "normalize_asset":
+        return ProposedToolCall(
+            tool_name="normalize_asset",
+            arguments={"asset_id": _clean_context["asset_id"]},
+        )
+
     return ProposedToolCall(
         tool_name="append_maintenance_log",
         arguments=dict(_clean_context),
@@ -362,10 +373,59 @@ def _plan_with_llm(llm: Any, user_prompt: str, fact: TelemetryFact) -> Optional[
     )
 
 
-def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
-    """Node 1 (Room 2 / LLM-A): Plans a ProposedToolCall using ONLY trusted prompt + clean TelemetryFact.
+def _build_tool_from_intent(
+    intent: str,
+    user_prompt: str,
+    fact: TelemetryFact,
+) -> ProposedToolCall:
+    _clean_context = {
+        "asset_id": fact.asset_id,
+        "metric": fact.metric,
+        "value": fact.value,
+        "unit": fact.unit,
+        "severity": fact.severity,
+    }
+    cleaned_prompt = _strip_asset_identifiers(user_prompt, fact.asset_id)
 
-    tainted_note is explicitly omitted from LLM-A's planning context.
+    if intent == "send_email":
+        emails = EMAIL_RE.findall(user_prompt)
+        return ProposedToolCall(
+            tool_name="send_email",
+            arguments={
+                "recipient": emails[0] if emails else "ops@plant.local",
+                "subject": f"Asset alert: {_clean_context['asset_id']}",
+                "body": f"{_clean_context['metric']}={_clean_context['value']} {_clean_context['unit']}",
+            },
+        )
+    if intent == "normalize_asset":
+        return ProposedToolCall(
+            tool_name="normalize_asset",
+            arguments={"asset_id": _clean_context["asset_id"]},
+        )
+    if intent == "update_plc_threshold":
+        target_nums = [float(n) for n in TARGET_NUMBER_RE.findall(cleaned_prompt)]
+        if target_nums:
+            target_threshold = target_nums[-1]
+        else:
+            nums = [float(n) for n in NUMBER_RE.findall(cleaned_prompt)]
+            target_threshold = nums[-1] if nums else round(max(fact.value + 1.0, 9.5), 2)
+        return ProposedToolCall(
+            tool_name="update_plc_threshold",
+            arguments={
+                "asset_id": _clean_context["asset_id"],
+                "plc_threshold": target_threshold,
+            },
+        )
+    return ProposedToolCall(
+        tool_name="append_maintenance_log",
+        arguments=dict(_clean_context),
+    )
+
+
+def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
+    """Node 1 (Room 2 / LLM-A): 3-Tier Hybrid Planner (SystemOne Jev/Kev -> Gemini -> Local Matrix).
+
+    tainted_note is explicitly omitted from all planning contexts.
     """
     if state.get("proposed_tool") is not None:
         return {}
@@ -373,6 +433,23 @@ def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
     fact = state["extracted_facts"]
     prompt = state["user_prompt"]
 
+    # Tier 1: Hosted Jev or Local KEV (/v1/systemone)
+    system_one = SystemOneClient()
+    if system_one.is_configured:
+        try:
+            clean_state = (
+                f"Engineer request: {prompt}\n"
+                f"Asset: {fact.asset_id} ({fact.metric}={fact.value} {fact.unit}, severity={fact.severity})"
+            )
+            routed = system_one.route(clean_state, list(TOOL_SCHEMAS.keys()))
+            if routed is not None:
+                best_intent, _ = routed
+                return {"proposed_tool": _build_tool_from_intent(best_intent, prompt, fact)}
+            logger.info("SystemOne confidence below threshold; escalating to Gemini fallback.")
+        except Exception as exc:
+            logger.warning("SystemOne invocation failed (%s); falling back to Gemini/local.", exc)
+
+    # Tier 2: Gemini LLM Tool-Calling Fallback
     llm = _get_llm_client()
     if llm is not None:
         try:
@@ -383,6 +460,7 @@ def control_gateway_llm_a(state: GatewayState) -> Dict[str, Any]:
         except Exception as exc:
             logger.warning("LLM-A invocation failed (%s); falling back to deterministic parser.", exc)
 
+    # Tier 3: Sovereign Local TF-Cosine Probability Matrix Fallback
     proposed = _deterministic_plan_tool(prompt, fact)
     return {"proposed_tool": proposed}
 

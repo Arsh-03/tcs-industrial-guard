@@ -7,6 +7,7 @@ import type {
   GatewayResponse,
   GatewayRole,
   HitlDecisionRequest,
+  OrchestrateResponse,
   PendingHitlItem,
   ProcessGatewayRequest,
   TelemetryChatRequest,
@@ -51,7 +52,7 @@ export async function processGateway(
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      timeoutMs: 8000,
+      timeoutMs: 25000,
     },
   );
 }
@@ -109,7 +110,7 @@ export async function sendTelemetryChat(
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      timeoutMs: 12000,
+      timeoutMs: 25000,
     },
   );
 }
@@ -126,7 +127,24 @@ export async function compareEngines(
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      timeoutMs: 8000,
+      timeoutMs: 25000,
+    },
+  );
+}
+
+export async function orchestratePlant(
+  instruction: string,
+  token: string,
+): Promise<OrchestrateResponse> {
+  return fetchJson<OrchestrateResponse>(
+    `${CONTROL_GATEWAY_BASE_URL}/gateway/orchestrate`,
+    {
+      method: "POST",
+      body: { instruction },
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      timeoutMs: 25000,
     },
   );
 }

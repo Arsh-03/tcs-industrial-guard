@@ -18,6 +18,7 @@ import type {
   ExtractionErrorDetail,
   ExtractionResult,
   GatewayResponse,
+  OrchestrateResponse,
 } from "../../types/api";
 import { DecisionBadge } from "./DecisionBadge";
 
@@ -29,6 +30,7 @@ interface PipelineFlowchartModalProps {
   extraction: ExtractionResult | null;
   room1Error: ExtractionErrorDetail | null;
   response: GatewayResponse | null;
+  orchestration?: OrchestrateResponse | null;
 }
 
 type NodeStatus =
@@ -389,6 +391,7 @@ export function PipelineFlowchartModal({
   extraction,
   room1Error,
   response,
+  orchestration,
 }: PipelineFlowchartModalProps) {
   const nodes = buildGraphNodes(rawTicket, userPrompt, extraction, room1Error, response);
   const [activeStep, setActiveStep] = useState(0);
@@ -429,12 +432,12 @@ export function PipelineFlowchartModal({
     return (
       <motion.div
         key={node.id}
-        className="group relative flex w-full min-w-[148px] flex-col"
+        className="group relative flex w-full min-w-0 flex-col"
         initial={{ opacity: 0, y: 8 }}
         animate={{
           opacity: 1,
           y: 0,
-          scale: status === "active" ? 1.04 : 1,
+          scale: 1,
         }}
         transition={{ type: "spring", stiffness: 320, damping: 24 }}
       >
@@ -444,40 +447,46 @@ export function PipelineFlowchartModal({
             setPlaying(false);
             setSelectedIdx(idx);
           }}
-          className={`relative flex w-full flex-col rounded-xl border p-3 text-left transition-colors ${statusStyles(status)} ${
+          className={`relative flex h-[108px] w-full flex-col justify-between overflow-hidden rounded-xl border p-3 text-left transition-colors ${statusStyles(status)} ${
             isSelected ? "ring-2 ring-[#12161F]/40" : ""
           }`}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-start justify-between gap-2">
             <span
-              className={`font-mono text-[10px] font-semibold uppercase tracking-wider ${
+              className={`line-clamp-2 font-mono text-[10px] font-semibold uppercase leading-tight tracking-wider ${
                 status === "sanitized" ? "text-[#B45309]" : "text-[#5B6475]"
               }`}
             >
               {node.step}. {node.sublabel}
             </span>
-            <StatusIcon status={status} />
+            <span className="shrink-0">
+              <StatusIcon status={status} />
+            </span>
           </div>
-          <p className="mt-1.5 text-xs font-semibold text-[#12161F]">{node.label}</p>
-          {status === "sanitized" && node.droppedNote ? (
-            <motion.span
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="mt-1.5 inline-block rounded bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#B45309] truncate"
-            >
-              ✂ Dropped Attack
-            </motion.span>
-          ) : null}
+          <div className="mt-auto">
+            <p className="truncate text-xs font-semibold text-[#12161F]">{node.label}</p>
+            <div className="mt-1 h-4">
+              {status === "sanitized" && node.droppedNote ? (
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="inline-block max-w-full truncate rounded bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[9px] font-medium leading-none text-[#B45309]"
+                >
+                  ✂ Dropped Attack
+                </motion.span>
+              ) : null}
+            </div>
+          </div>
           {status === "active" ? (
             <motion.span
               layoutId="active-marker"
-              className="mt-1.5 inline-block h-1 w-full rounded-full bg-[#1D4ED8]"
+              className="absolute bottom-0 left-0 right-0 h-1 bg-[#1D4ED8]"
             />
           ) : null}
         </button>
 
         {/* Hover Tooltip showing what happened / what was dropped */}
-        <div className="pointer-events-none absolute left-1/2 top-full z-30 mt-2 hidden w-64 -translate-x-1/2 rounded-lg border border-[#12161F]/15 bg-[#12161F] p-2.5 text-[11px] text-[#FFFFFF] shadow-lg group-hover:block">
+        <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 hidden w-64 -translate-x-1/2 rounded-lg border border-[#12161F]/15 bg-[#12161F] p-2.5 text-[11px] text-[#FFFFFF] shadow-lg group-hover:block">
           <p className="font-semibold text-[#F8FAFC]">{node.label}</p>
           <p className="mt-1 leading-snug text-[#CBD5E1]">{node.summary}</p>
           {node.droppedNote ? (
@@ -501,7 +510,7 @@ export function PipelineFlowchartModal({
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.97 }}
-        className="flex max-h-[92vh] w-full max-w-6xl flex-col rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] shadow-2xl"
+        className="flex max-h-[92vh] w-full max-w-7xl flex-col rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] shadow-2xl"
       >
         {/* Modal Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EC] px-6 py-4">
@@ -579,50 +588,93 @@ export function PipelineFlowchartModal({
         >
           <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
             {/* ROOM 1 BOX */}
-            <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-[#CBD5E1] bg-[#FFFFFF]/80 p-3.5 lg:flex-row lg:items-center">
+            <div className="flex shrink-0 flex-col gap-2 rounded-2xl border-2 border-dashed border-[#CBD5E1] bg-[#FFFFFF]/80 p-3.5 lg:flex-row lg:items-center">
               <div className="flex flex-col gap-2">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#B45309]">
                   Room 1 · Quarantined
                 </span>
-                <div className="flex flex-col items-center gap-1 lg:flex-row">
-                  {nodes[0] ? renderNodeCard(nodes[0], 0) : null}
+                <div className="flex flex-col items-center gap-1.5 lg:flex-row">
+                  <div className="w-full lg:w-[148px]">
+                    {nodes[0] ? renderNodeCard(nodes[0], 0) : null}
+                  </div>
                   <WhiteboardConnector drawn={activeStep >= 1} />
-                  {nodes[1] ? renderNodeCard(nodes[1], 1) : null}
+                  <div className="w-full lg:w-[148px]">
+                    {nodes[1] ? renderNodeCard(nodes[1], 1) : null}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <WhiteboardConnector
-              drawn={activeStep >= 2}
-              blocked={nodes[1]?.finalStatus === "halted" && activeStep >= 2}
-            />
+            <div className="flex shrink-0 flex-col justify-center lg:pt-[22px]">
+              <WhiteboardConnector
+                drawn={activeStep >= 2}
+                blocked={nodes[1]?.finalStatus === "halted" && activeStep >= 2}
+              />
+            </div>
 
             {/* ROOM 2 + GATES */}
-            <div className="flex flex-1 flex-col gap-2 rounded-2xl border-2 border-dashed border-[#93C5FD] bg-[#FFFFFF]/80 p-3.5">
-              <div className="flex items-center justify-between">
+            <div className="flex min-w-0 flex-1 flex-col gap-2.5 rounded-2xl border-2 border-dashed border-[#93C5FD] bg-[#FFFFFF]/80 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8]">
                   Room 2 · Privileged Control + 4-Gate Firewall
                 </span>
-                <span className="inline-flex items-center gap-1 rounded border border-[#E2E6EC] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[10px] text-[#5B6475]">
-                  <Database className="h-3 w-3 text-[#0F766E]" />
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[#E2E6EC] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[10px] text-[#5B6475]">
+                  <Database className="h-3 w-3 shrink-0 text-[#0F766E]" />
                   SCADA Ground Truth (:8001)
                 </span>
               </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 {nodes.slice(2, 6).map((n, offset) => renderNodeCard(n, 2 + offset))}
               </div>
             </div>
 
-            <WhiteboardConnector
-              drawn={activeStep >= 6}
-              blocked={nodes[6]?.finalStatus === "blocked"}
-            />
+            <div className="flex shrink-0 flex-col justify-center lg:pt-[22px]">
+              <WhiteboardConnector
+                drawn={activeStep >= 6}
+                blocked={nodes[6]?.finalStatus === "blocked"}
+              />
+            </div>
 
             {/* OUTCOME SINK */}
-            <div className="flex flex-col justify-center">
+            <div className="flex shrink-0 flex-col justify-center lg:w-[148px] lg:pt-[22px]">
               {nodes[6] ? renderNodeCard(nodes[6], 6) : null}
             </div>
           </div>
+
+          {orchestration ? (
+            <div className="mt-4 rounded-2xl border-2 border-dashed border-[#0F766E]/40 bg-[#F0FDFA]/60 p-3.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0F766E]">
+                  Multi-Tool Loop-Back Execution · {orchestration.workflow}
+                </span>
+                <span className="font-mono text-[10px] text-[#0F766E]">
+                  {orchestration.steps.length} sequential steps
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {orchestration.steps.map((st) => (
+                  <div
+                    key={st.step}
+                    className={`rounded-xl border p-2.5 text-xs ${
+                      st.status === "executed"
+                        ? "border-[#99F6E4] bg-[#FFFFFF]"
+                        : "border-[#FDE68A] bg-[#FFFBEB]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-mono text-[10px] font-semibold text-[#1D4ED8]">
+                        {st.step}. {st.tool_name}
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[#0F766E]">
+                        {st.status === "executed" ? "RUN" : "SKIP"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#12161F]">{st.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {/* Live Node Inspector Strip */}
           <AnimatePresence mode="wait">
